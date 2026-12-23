@@ -224,11 +224,11 @@ const jointsReady = fetch('./base_body.joints.json')
   .then(j => { if (j && j.morphs) joints = j; else console.info('[viewer] no joints sidecar, skeleton not adjusted'); })
   .catch(e => console.info('[viewer] joints sidecar unavailable:', e.message));
 // Hair manifest is optional too: without it the hair controls stay hidden.
-const hairReady = fetch('./hair.json')
+const hairReady = fetch('./hair.json', { cache: 'no-store' })
   .then(r => (r.ok ? r.json() : null))
   .catch(() => null);
 // Clothing catalog is optional as well (web/clothing.js; clothing.json + clothing_<id>.glb, loaded on demand).
-const clothingReady = fetch('./clothing.json')
+const clothingReady = fetch('./clothing.json', { cache: 'no-store' })
   .then(r => (r.ok ? r.json() : null))
   .catch(() => null);
 // Body colliders for the cloth simulation (tools/make_colliders.mjs); without them the cloth only hits the floor.
@@ -1405,7 +1405,7 @@ function buildClothUI() {
 const breast = createBreastPhysics();
 // by catalog id; every WORN item counts (worn, not drawn: the bra under a T-shirt still supports), combined as
 // 1 - prod(1 - s) (combineSupport). Support stiffens / damps the spring, shortens its travel and scales the motion.
-const BREAST_SUPPORT = { tshirt: 0.2, trenchcoat: 0.3, bra: 0.5, shirt: 0.25, hoodie: 0.3, dress: 0.25, jacket: 0.2 };
+const BREAST_SUPPORT = { tshirt: 0.2, tshirt_raga: 0.2, tshirt_plain: 0.2, trenchcoat: 0.3, bra: 0.5, bra_plunge_smooth: 0.45, bra_ribbed_full: 0.7, shirt: 0.25, hoodie: 0.3, dress: 0.25, jacket: 0.2 };
 const breastRig = { bone: null, restQ: null };
 const _bp = new THREE.Vector3(), _bq = new THREE.Quaternion();
 let breastWeights = zeroWeights(), breastScale = 0, breastSupport = 0, breastMs = 0, breastApplied = true;

@@ -137,7 +137,7 @@ export function createClothing(opts) {
     if (!catalog) return;
     const isMinor = !!opts.isMinor?.();
     const curSex = getSex();
-    const FEMALE_ONLY_IDS = new Set(['bra', 'panties', 'dress', 'skirt']);
+    const FEMALE_ONLY_IDS = new Set(['bra', 'bra_plunge_smooth', 'bra_ribbed_full', 'panties', 'panty_ribbed_full', 'panty_smooth_low', 'dress', 'skirt']);
     // Hide sex-specific slots (e.g. bra for male) and always hide bra when age is below adult
     for (const r of ui.rows) {
       const minorHide = isMinor && r.slot === 'bra';

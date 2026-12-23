@@ -11,7 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { jointNames } from '../tools/glb.mjs';
 import * as C from '../tools/cloth_check.mjs';
-import { wearRules, resolveOutfit, hiddenZoneMask, coveringZoneMask, filterIndex, collidesAsLayer, defaultUnderwear,
+import { wearRules, resolveOutfit, hiddenZoneMask, coverMinor, coveringZoneMask, filterIndex, collidesAsLayer, defaultUnderwear,
   outfitWithUnderwear, swapUnderwearForSex, isUnderwear } from '../web/clothing_rules.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -47,7 +47,7 @@ test('catalog: slots, unique ids, files, bytes, layers, zones, colours, default 
     assert.ok(it.label.da && it.label.en, `${it.id} labels`);
     assert.ok(hex.test(it.colors.primary), `${it.id} primary colour`);
     if (it.colors.secondary) assert.ok(hex.test(it.colors.secondary));
-    assert.ok(it.hidesBodyZones.length && it.hidesBodyZones.every(z => CAT.bodyZones[z]), `${it.id} zones`);
+    assert.ok((it.hidesBodyZones.length || NO_BODY_ZONE.includes(it.id)) && it.hidesBodyZones.every(z => CAT.bodyZones[z]), `${it.id} zones`);
     for (const c of it.conflicts) assert.ok(ITEMS[c], `${it.id} conflicts with a known item`);
   }
   assert.ok(ITEMS.trenchcoat.layer > ITEMS.tshirt.layer && ITEMS.tshirt.layer > ITEMS.jeans.layer, 'coat outside tee outside jeans');
@@ -64,9 +64,14 @@ test('catalog: slots, unique ids, files, bytes, layers, zones, colours, default 
   assert.ok(ITEMS.panties.sex === 'female' && ITEMS.bra.sex === 'female');
 });
 
-test('size budget: every garment < 1 MB, the trench coat < 1.5 MB, underwear < 0.3 MB', () => {
+// blender/make_bras.py: own meshes with straps and hardware, so they get the budget of a top, not of skin underwear
+const OWN_MESH_BRAS = ['bra_plunge_smooth', 'bra_ribbed_full'];
+// hides no skin: the deep V leaves it visible
+const NO_BODY_ZONE = ['bra_plunge_smooth'];
+
+test('size budget: every garment < 1 MB, the trench coat < 1.5 MB, underwear < 0.3 MB (own-mesh bras < 1 MB)', () => {
   for (const it of CAT.items) {
-    const max = it.id === 'trenchcoat' ? 1.5e6 : isUnderwear(CAT, it.id) ? 0.3e6 : 1.0e6;
+    const max = it.id === 'trenchcoat' ? 1.5e6 : isUnderwear(CAT, it.id) && !OWN_MESH_BRAS.includes(it.id) ? 0.3e6 : 1.0e6;
     assert.ok(it.bytes < max, `${it.id}: ${it.bytes} bytes`);
   }
 });
@@ -77,7 +82,7 @@ test('licences: CC0 MakeHuman system assets or project-original geometry, marked
   const notes = fs.readFileSync(path.join(root, 'LICENSE-NOTES.md'), 'utf8');
   for (const it of CAT.items) {
     if (it.license === 'project-original') {          // generated underwear: no third-party asset at all
-      assert.match(it.projectOriginal, /add_generated/, `${it.id}: generator recorded`);
+      assert.match(it.projectOriginal, /add_generated|make_bras|make_panties/, `${it.id}: generator recorded`);
       assert.ok(!/clothes\//.test(it.source), `${it.id}: no asset source`);
       assert.ok(notes.includes(`clothing_${it.id}.glb`), `${it.id}: documented in LICENSE-NOTES.md`);
       continue;
@@ -212,8 +217,9 @@ test('body zones: _CCZONE on the body, hidden skin is covered by the garment (no
   // hidden body triangles whose outward ray hits no garment triangle within 20 cm. Shoes: the foot soles face
   // the ground under the shoe sole (never visible).
   const MAX = { shoes: 40, tshirt: 4, jeans: 4, skirt: 0, trenchcoat: 0, briefs: 0, panties: 0, bra: 0, shorts: 0, shirt: 0, hoodie: 0,
-    dress: 0, jacket: 0, boots: 4 };
-  for (const it of CAT.items) {
+    dress: 0, jacket: 0, boots: 4, bra_ribbed_full: 0,
+    panty_ribbed_full: 2, panty_smooth_low: 2 };   // crotch fold, see tools/check_garment.mjs holes
+  for (const it of CAT.items.filter(i => !NO_BODY_ZONE.includes(i.id))) {
     const h = C.holes(D, [it.id]);
     assert.ok(h.hidden > 100, `${it.id}: hides skin (${h.hidden} triangles)`);
     assert.ok(h.bad <= MAX[it.id], `${it.id}: ${h.bad} hidden triangles not covered, e.g. ${JSON.stringify(h.where.slice(0, 2))}`);
@@ -392,4 +398,21 @@ test('underwear rules: default per sex, swap on sex change, explicit naked, kept
   assert.deepEqual(wearRules(CAT, ['panties', 'bra'], 'tshirt'), ['panties', 'bra', 'tshirt'], 'bra slot is separate');
   // body zones: the underwear hides the skin under it (the body triangles under the underwear are dropped)
   for (const id of UNDERWEAR) assert.ok(hiddenZoneMask(CAT, [id]) > 0 && C.holes(D, [id]).hidden > 100, `${id} hides skin`);
+});
+
+test('own-mesh bras: female, in the bra slot, and never worn below adult age', () => {
+  for (const id of OWN_MESH_BRAS) {
+    assert.ok(ITEMS[id].slot === 'bra' && ITEMS[id].sex === 'female', id);
+    assert.ok(!coverMinor(CAT, [id], true).includes(id), `${id} removed for a minor`);
+    assert.ok(coverMinor(CAT, [id], false).includes(id));
+  }
+});
+
+test('lace and low-rise underwear is adult only: below adult age the plain panties replace it', () => {
+  for (const id of ['panty_ribbed_full', 'panty_smooth_low']) {
+    const it = ITEMS[id];
+    assert.ok(it && it.slot === 'underwear' && it.sex === 'female' && it.adultOnly === true, id);
+    assert.deepEqual(coverMinor(CAT, [id, 'tshirt', 'jeans'], true), ['panties', 'tshirt', 'jeans']);
+    assert.ok(coverMinor(CAT, [id], false).includes(id));
+  }
 });

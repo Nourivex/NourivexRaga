@@ -136,7 +136,9 @@ export function filterIndex(fullIndex, zoneAttr, mask) {
  */
 export function coverMinor(catalog, ids, minor) {
   if (!minor) return [...ids];
-  let out = ids.filter(id => catalog.items.find(i => i.id === id)?.slot !== 'bra');
+  const item = id => catalog.items.find(i => i.id === id);
+  let out = ids.filter(id => item(id)?.slot !== 'bra');
+  out = [...new Set(out.map(id => (item(id)?.adultOnly ? 'panties' : id)))];    // adult cuts become the plain panties
   for (const [slot, fallback] of [['top', 'tshirt'], ['bottom', 'jeans']]) {
     const covered = out.some(id => { const it = catalog.items.find(i => i.id === id); return (it?.occupies ?? [it?.slot]).includes(slot); });
     if (!covered) out = wearRules(catalog, out, fallback);

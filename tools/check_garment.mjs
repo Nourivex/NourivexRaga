@@ -46,6 +46,13 @@ export const CONFIG = {
     outerwear: { bytes: 1.5e6, vertices: 3000, triangles: 5200, texture: 1024 },
     '*': { bytes: 1.0e6, vertices: 2000, triangles: 3600, texture: 1024 },
   },
+  // per-garment budgets (override the slot budget), each with its reason
+  garmentBudgets: {
+    bra_plunge_smooth: { bytes: 1.0e6, vertices: 2000, triangles: 3600, texture: 1024, reason: 'own mesh with straps and turned edges' },
+    bra_ribbed_full: { bytes: 1.0e6, vertices: 2000, triangles: 3600, texture: 1024, reason: 'own mesh with straps, rings, sliders and charm' },
+  },
+  // garments that hide no skin at all, each with its reason (all others must hide a body zone)
+  noBodyZone: { bra_plunge_smooth: 'the deep V leaves skin visible, so the skin under the bra stays drawn' },
   degenerateArea: 1e-10,        // m^2: a triangle smaller than this is degenerate
   normalTol: 0.05,              // |normal| within 1 +- this
   zeroMorphKinds: ['expr', 'look'],   // these must not move clothes (max delta < zeroMorphTol)
@@ -76,6 +83,8 @@ export const CONFIG = {
     boots: { max: 4, reason: 'as shoes, the foot soles face the ground under the boot sole; measured 0 (spec wrap_body)' },
     tshirt: { max: 4, reason: 'armpit triangles hidden by the torso zone behind the sleeve opening' },
     jeans: { max: 4, reason: 'crotch / waist triangles at the zone border' },
+    panty_ribbed_full: { max: 2, reason: 'two side faces of the narrow crotch fold: the probe ray slips past; no open edge within 25 mm' },
+    panty_smooth_low: { max: 2, reason: 'two side faces of the narrow crotch fold: the probe ray slips past; no open edge within 25 mm' },
   },
   // cloth parameters: safe ranges (web/cloth/solver.js DEFAULTS are inside them)
   clothRanges: {
@@ -296,7 +305,7 @@ export async function checkGarment(target, opts = {}) {
   row('geometry: UVs in [0, 1]', uvOut === 0 ? true : 'warn', `${uvOut} outside`, '[0, 1] (+-0.01)');
 
   // ---- 5. budgets ----
-  const bud = cfg.budgets[item?.slot] ?? cfg.budgets['*'];
+  const bud = cfg.garmentBudgets?.[id] ?? cfg.budgets[item?.slot] ?? cfg.budgets['*'];
   const bytes = fs.statSync(file).size;
   row('budget: bytes', bytes < bud.bytes, bytes, `< ${bud.bytes} (${item?.slot ?? '*'})`);
   row('budget: vertices', nv <= bud.vertices, nv, `<= ${bud.vertices}`);
@@ -337,7 +346,7 @@ export async function checkGarment(target, opts = {}) {
     if (!item.label?.da || !item.label?.en) errs.push('label da/en');
     if (!catalog.slotLabels?.[item.slot]?.da || !catalog.slotLabels?.[item.slot]?.en) errs.push('slot label da/en');
     if (!hex.test(item.colors?.primary ?? '') || (item.colors?.secondary && !hex.test(item.colors.secondary))) errs.push('colours #rrggbb');
-    if (!item.hidesBodyZones?.length || !item.hidesBodyZones.every(z => catalog.bodyZones[z])) errs.push(`zones ${item.hidesBodyZones}`);
+    if ((!item.hidesBodyZones?.length && !cfg.noBodyZone?.[id]) || !item.hidesBodyZones.every(z => catalog.bodyZones[z])) errs.push(`zones ${item.hidesBodyZones}`);
     for (const c of item.conflicts ?? []) if (!ids.has(c) || c === id) errs.push(`conflict ${c}`);
     for (const k of Object.keys(item.hidesLowerVertices ?? {})) if (!ids.has(k)) errs.push(`hidesLowerVertices ${k}`);
     for (const k of Object.keys(item.coveredBy ?? {})) if (!ids.has(k)) errs.push(`coveredBy ${k}`);
@@ -356,7 +365,7 @@ export async function checkGarment(target, opts = {}) {
     // licence (tests/clothing.test.mjs rules)
     const notes = fs.readFileSync(path.join(PROJECT, 'LICENSE-NOTES.md'), 'utf8');
     if (item.license === 'project-original') {
-      const ok = /add_generated/.test(item.projectOriginal ?? '') && !/clothes\//.test(item.source ?? '') && notes.includes(`clothing_${id}.glb`);
+      const ok = /add_generated|make_bras|make_panties/.test(item.projectOriginal ?? '') && !/clothes\//.test(item.source ?? '') && notes.includes(`clothing_${id}.glb`);
       row('licence: project-original documented', ok, item.license, 'projectOriginal names the generator; LICENSE-NOTES lists the file');
     } else {
       const pack = item.source?.match(/clothes\/(\w+)/)?.[1];
@@ -381,7 +390,7 @@ export async function checkGarment(target, opts = {}) {
 
     // ---- the data of the whole catalog (cloth_check) ----
     D = C.loadAll(dir);
-    if (D.garments[id]) {
+    if (D.garments[id] && !cfg.noBodyZone?.[id]) {
       const lim = cfg.holes[id] ?? { max: 0 };
       const h = C.holes(D, [id]);
       row('zones: hidden skin is covered (holes)', h.hidden > 100 && h.bad <= lim.max, `${h.bad} of ${h.hidden} hidden tris uncovered`, `<= ${lim.max}`, lim.reason ?? '');
