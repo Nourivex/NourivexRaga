@@ -48,11 +48,14 @@ export const CONFIG = {
   },
   // per-garment budgets (override the slot budget), each with its reason
   garmentBudgets: {
+    panty_ribbed_full: { bytes: 6.0e5, vertices: 2200, triangles: 4000, texture: 1024, reason: 'own mesh, edge lines subdivided' },
+    panty_smooth_low: { bytes: 6.0e5, vertices: 2200, triangles: 4000, texture: 1024, reason: 'own mesh, edge lines subdivided' },
     bra_plunge_smooth: { bytes: 1.0e6, vertices: 2000, triangles: 3600, texture: 1024, reason: 'own mesh with straps and turned edges' },
     bra_ribbed_full: { bytes: 1.0e6, vertices: 2000, triangles: 3600, texture: 1024, reason: 'own mesh with straps, rings, sliders and charm' },
   },
   // garments that hide no skin at all, each with its reason (all others must hide a body zone)
-  noBodyZone: { bra_plunge_smooth: 'the deep V leaves skin visible, so the skin under the bra stays drawn' },
+  noBodyZone: { panty_ribbed_full: 'cut smaller than the underwear zone', panty_smooth_low: 'cut smaller than the underwear zone',
+    bra_plunge_smooth: 'the deep V leaves skin visible, so the skin under the bra stays drawn' },
   degenerateArea: 1e-10,        // m^2: a triangle smaller than this is degenerate
   normalTol: 0.05,              // |normal| within 1 +- this
   zeroMorphKinds: ['expr', 'look'],   // these must not move clothes (max delta < zeroMorphTol)
@@ -83,8 +86,6 @@ export const CONFIG = {
     boots: { max: 4, reason: 'as shoes, the foot soles face the ground under the boot sole; measured 0 (spec wrap_body)' },
     tshirt: { max: 4, reason: 'armpit triangles hidden by the torso zone behind the sleeve opening' },
     jeans: { max: 4, reason: 'crotch / waist triangles at the zone border' },
-    panty_ribbed_full: { max: 2, reason: 'two side faces of the narrow crotch fold: the probe ray slips past; no open edge within 25 mm' },
-    panty_smooth_low: { max: 2, reason: 'two side faces of the narrow crotch fold: the probe ray slips past; no open edge within 25 mm' },
   },
   // cloth parameters: safe ranges (web/cloth/solver.js DEFAULTS are inside them)
   clothRanges: {

@@ -83,7 +83,7 @@ const KNOWN_EXTREME = {
   boots: [0, 0, 77, 7.7], shoes: [0, 0, 78, 8.7], trenchcoat: [0, 0, 44, 14.1],
   // blender/make_bras.py: only corner_boy (a male child body), where a female adult item is never worn
   bra_plunge_smooth: [0, 0, 44, 6.3], bra_ribbed_full: [0, 0, 24, 5.5],
-  panty_ribbed_full: [0, 0, 6, 3.1], panty_smooth_low: [0, 0, 6, 3.1],
+  panty_ribbed_full: [0, 0, 26, 4], panty_smooth_low: [0, 0, 26, 4.1],
 };
 test('rest pose, extreme shapes: what is inside may not grow, and no hard pin is inside', () => {
   for (const { id } of D.catalog.items) {

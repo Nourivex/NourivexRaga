@@ -66,12 +66,13 @@ test('catalog: slots, unique ids, files, bytes, layers, zones, colours, default 
 
 // blender/make_bras.py: own meshes with straps and hardware, so they get the budget of a top, not of skin underwear
 const OWN_MESH_BRAS = ['bra_plunge_smooth', 'bra_ribbed_full'];
+const SUBDIVIDED = ['panty_ribbed_full', 'panty_smooth_low'];   // smooth edge lines need the vertices
 // hides no skin: the deep V leaves it visible
-const NO_BODY_ZONE = ['bra_plunge_smooth'];
+const NO_BODY_ZONE = ['bra_plunge_smooth', 'panty_ribbed_full', 'panty_smooth_low'];
 
 test('size budget: every garment < 1 MB, the trench coat < 1.5 MB, underwear < 0.3 MB (own-mesh bras < 1 MB)', () => {
   for (const it of CAT.items) {
-    const max = it.id === 'trenchcoat' ? 1.5e6 : isUnderwear(CAT, it.id) && !OWN_MESH_BRAS.includes(it.id) ? 0.3e6 : 1.0e6;
+    const max = it.id === 'trenchcoat' ? 1.5e6 : isUnderwear(CAT, it.id) && ![...OWN_MESH_BRAS, ...SUBDIVIDED].includes(it.id) ? 0.3e6 : 1.0e6;
     assert.ok(it.bytes < max, `${it.id}: ${it.bytes} bytes`);
   }
 });
@@ -217,8 +218,7 @@ test('body zones: _CCZONE on the body, hidden skin is covered by the garment (no
   // hidden body triangles whose outward ray hits no garment triangle within 20 cm. Shoes: the foot soles face
   // the ground under the shoe sole (never visible).
   const MAX = { shoes: 40, tshirt: 4, jeans: 4, skirt: 0, trenchcoat: 0, briefs: 0, panties: 0, bra: 0, shorts: 0, shirt: 0, hoodie: 0,
-    dress: 0, jacket: 0, boots: 4, bra_ribbed_full: 0,
-    panty_ribbed_full: 2, panty_smooth_low: 2 };   // crotch fold, see tools/check_garment.mjs holes
+    dress: 0, jacket: 0, boots: 4, bra_ribbed_full: 0 };
   for (const it of CAT.items.filter(i => !NO_BODY_ZONE.includes(i.id))) {
     const h = C.holes(D, [it.id]);
     assert.ok(h.hidden > 100, `${it.id}: hides skin (${h.hidden} triangles)`);

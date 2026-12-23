@@ -152,9 +152,9 @@
    "mesh": "Cloth_panty_ribbed_full",
    "label": {
     "da": "Rib-trusser med blonde",
-    "en": "Ribbed Full Panty",
+    "en": "Ribbed Hipster Panty",
     "id": "Celana Dalam Rib Renda",
-    "zh": "\u7f57\u7eb9\u857e\u4e1d\u9ad8\u8170\u5185\u88e4"
+    "zh": "\u7f57\u7eb9\u857e\u4e1d\u4f4e\u8170\u5185\u88e4"
    },
    "slot": "underwear",
    "occupies": [
@@ -162,33 +162,31 @@
    ],
    "conflicts": [],
    "layer": 0,
-   "hidesBodyZones": [
-    "underwear_f"
-   ],
+   "hidesBodyZones": [],
    "colors": {
     "primary": "#b8a89a",
     "secondary": "#d6cabd"
    },
-   "bytes": 212876,
-   "vertices": 505,
+   "bytes": 482520,
+   "vertices": 1432,
    "license": "project-original",
-   "source": "project-original: 505-vertex, 870-face ribbed lace-trim mid-rise panty generated from the body surface by blender/make_panties.py (no third-party asset)",
-   "projectOriginal": "whole mesh (505-vertex, 870-face ribbed lace-trim mid-rise panty) generated from the body surface by blender/make_panties.py",
+   "source": "project-original: 1432-vertex, 2458-face ribbed lace-trim hipster generated from the body surface by blender/make_panties.py (no third-party asset)",
+   "projectOriginal": "whole mesh (1432-vertex, 2458-face ribbed lace-trim hipster) generated from the body surface by blender/make_panties.py",
    "sex": "female",
    "adultOnly": true,
    "collidesAsLayer": false,
    "coveredBy": {
-    "dress": 378,
-    "shirt": 277,
-    "tshirt": 237,
-    "tshirt_raga": 237,
-    "tshirt_plain": 237,
-    "hoodie": 316,
-    "jeans": 310,
-    "shorts": 310,
-    "skirt": 330,
-    "jacket": 313,
-    "trenchcoat": 336
+    "dress": 1006,
+    "shirt": 820,
+    "tshirt": 737,
+    "tshirt_raga": 737,
+    "tshirt_plain": 737,
+    "hoodie": 899,
+    "jeans": 867,
+    "shorts": 864,
+    "skirt": 1060,
+    "jacket": 837,
+    "trenchcoat": 878
    }
   },
   {
@@ -207,33 +205,31 @@
    ],
    "conflicts": [],
    "layer": 0,
-   "hidesBodyZones": [
-    "underwear_f"
-   ],
+   "hidesBodyZones": [],
    "colors": {
     "primary": "#1e2226",
     "secondary": "#2b3137"
    },
-   "bytes": 168748,
-   "vertices": 392,
+   "bytes": 395588,
+   "vertices": 1165,
    "license": "project-original",
-   "source": "project-original: 392-vertex, 652-face smooth low-rise bikini generated from the body surface by blender/make_panties.py (no third-party asset)",
-   "projectOriginal": "whole mesh (392-vertex, 652-face smooth low-rise bikini) generated from the body surface by blender/make_panties.py",
+   "source": "project-original: 1165-vertex, 1931-face smooth low-rise bikini generated from the body surface by blender/make_panties.py (no third-party asset)",
+   "projectOriginal": "whole mesh (1165-vertex, 1931-face smooth low-rise bikini) generated from the body surface by blender/make_panties.py",
    "sex": "female",
    "adultOnly": true,
    "collidesAsLayer": false,
    "coveredBy": {
-    "dress": 273,
-    "shirt": 209,
-    "tshirt": 176,
-    "tshirt_raga": 176,
-    "tshirt_plain": 176,
-    "hoodie": 232,
-    "jeans": 274,
-    "shorts": 274,
-    "skirt": 306,
-    "jacket": 239,
-    "trenchcoat": 245
+    "dress": 760,
+    "shirt": 582,
+    "tshirt": 482,
+    "tshirt_raga": 482,
+    "tshirt_plain": 482,
+    "hoodie": 661,
+    "jeans": 960,
+    "shorts": 958,
+    "skirt": 887,
+    "jacket": 642,
+    "trenchcoat": 649
    }
   },
   {
