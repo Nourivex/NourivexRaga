@@ -957,3 +957,123 @@ body.dock-left #panel-toggle-open {
 .mcp-status::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #667976; }
 .mcp-status[data-state="on"]::before { background: var(--accent); }
 .mcp-status[data-state="connecting"]::before { background: #e6b34a; }
+
+/* ---- Text-to-Motion (Kimodo Qwen) ---- */
+.kimodo-prompt {
+  width: 100%;
+  min-height: 58px;
+  resize: vertical;
+  margin-top: 4px;
+  padding: 7px 9px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-sm);
+  background: rgba(0, 0, 0, 0.34);
+  color: var(--text-main);
+  font: inherit;
+  outline: none;
+}
+.kimodo-prompt:focus { border-color: var(--accent); }
+.kimodo-opts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 6px;
+}
+.kimodo-opts input[type="number"],
+.kimodo-api-row input[type="url"] {
+  width: 100%;
+  padding: 5px 8px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-sm);
+  background: rgba(0, 0, 0, 0.34);
+  color: var(--text-main);
+  font: inherit;
+  outline: none;
+}
+.kimodo-opts input[type="number"]:focus,
+.kimodo-api-row input[type="url"]:focus { border-color: var(--accent); }
+.kimodo-api-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+  margin-top: 4px;
+  align-items: center;
+}
+.kimodo-api-row button { margin: 0; white-space: nowrap; }
+.kimodo-actions {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 6px;
+  margin-top: 8px;
+}
+.kimodo-actions button { margin: 0; }
+.kimodo-actions .primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+.kimodo-actions .primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+.kimodo-actions .primary:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.kimodo-player {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--panel-border-strong);
+  background: var(--accent-soft);
+}
+.kimodo-player-name {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--accent);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kimodo-status {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  word-break: break-word;
+}
+.kimodo-status:empty { display: none; }
+.kimodo-status::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--text-dim);
+}
+.kimodo-status[data-state="ok"]::before { background: var(--accent); }
+.kimodo-status[data-state="error"]::before { background: #f87171; }
+.kimodo-status[data-state="busy"]::before { background: #e6b34a; }
+.kimodo-cli-wrap {
+  margin-top: 8px;
+  padding: 7px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--panel-border);
+  background: rgba(0, 0, 0, 0.36);
+}
+.kimodo-cli-wrap pre {
+  margin: 4px 0 6px;
+  font-size: 10px;
+  line-height: 1.35;
+  color: var(--text-main);
+  white-space: pre-wrap;
+  word-break: break-all;
+  user-select: all;
+}
+.kimodo-cli-wrap button { margin: 0; width: 100%; }

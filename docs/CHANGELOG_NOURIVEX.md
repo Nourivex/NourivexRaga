@@ -50,3 +50,31 @@ All modifications listed here were made by **Nourivex** on top of the original *
 - i18n key parity check: `0` missing keys across `id`, `zh`, and `da`.
 - `npm test`: `229 pass`, `0 fail`, `1 skipped`, `2 todo` (known upstream faults in `tests/visual_probes.test.mjs`).
 - `tests/clothing.test.mjs`: `14 pass`, `0 fail`.
+
+---
+
+## [Nourivex Raga] - 2026-12-23 (Kimodo Qwen Text-to-Motion Integration)
+
+### Added
+- **Kimodo Qwen Text-to-Motion client & GLB clip player (`web/kimodo_motion.js`):**
+  - Added **Text-to-Motion (Kimodo Qwen)** section inside the `Pose` tab (`web/main.js`, `web/ui.css`).
+  - Supports local `kimodo-qwen-adapter` (`api.py`) health check (`GET /health`) and generation (`POST /generate`) with configurable API URL (default `http://127.0.0.1:8001` to avoid conflicting with the static server on port `8000`, saved under `localStorage` key `raga_kimodo_url`).
+  - Supports precision selector (`q4` default, `bf16`, `fp16`, `q8`) and frame count (`30..600`, 30 fps).
+  - Supports loading baked animated `.glb` clips (`raga_*.glb` or `kimodo_glb.py bake --anims-only`) directly onto the live 53-bone skeleton via `THREE.AnimationMixer` with automatic track retargeting (`retargetClipToRig`).
+  - Playback controls for custom clips: `Play`/`Pause`, `Loop`, and `Stop` with **Undo** support (toast + `undoStack` snapshot).
+  - Clear offline/CORS error handling with automatic **CLI fallback command** (`python kimodo_glb.py animate ...` / `bake ...`) and one-click `Copy CLI`.
+- **i18n parity (`web/i18n.js`):**
+  - Added 21 new keys for Kimodo Qwen across `en`, `id`, `zh`, and `da`.
+- **Clothing variants committed (`f70697f`):**
+  - `tshirt_raga`, `tshirt_plain`, `bra_plunge_smooth`, `bra_ribbed_full`, `panty_ribbed_full`, `panty_smooth_low`, plus `{ cache: 'no-store' }` catalog fetches in `web/main.js`.
+
+### Environment Evaluation (Kimodo Qwen)
+- Local GPU: **NVIDIA GeForce RTX 4060** (8188 MiB VRAM total, ~7.1 GB free) — ready for `--quant q4` (< 1 GB VRAM) and `bf16` (~2.43 GB VRAM).
+- Docker image `kimodo-qwen-adapter-kimodo-api:latest` is already built locally.
+- Note: `~/Tools/kimodo-qwen-adapter/docker-compose.yml` binds port `8000` by default; map it to `8001` when running alongside the Nourivex Raga static server (`http://localhost:8000/`).
+
+### Self-Contained Optional Bundle (`tools/kimodo/`)
+- Bundled optional Kimodo Qwen backend directly inside the repository (`tools/kimodo/`) with zero external `~/Tools/` path dependency and zero hardcoded tokens (`HF_TOKEN` read from env).
+- Upgraded `tools/kimodo/api.py`: built-in `CORSMiddleware`, `GET /health` with Hugging Face cache detection (`models_cached`, `adapter_cached`, `qwen_cached`, `cache_size_mb`), one-step `POST /animate` returning playable animation-only `glb_url`, and safe `GET /files/{filename}` serving.
+- Added `tools/kimodo/docker-compose.yml` (port `127.0.0.1:8001:8000`, auto-mounts `output/base_body.glb`), interactive `tools/kimodo/setup.sh` (checks GPU/VRAM and asks confirmation before building/downloading), and `tools/kimodo/README.md` (Apache-2.0 attribution).
+- Updated `web/kimodo_motion.js`, `web/main.js`, and `web/i18n.js` to check model readiness first: clearly distinguishes offline optional backend (`bash tools/kimodo/setup.sh`), backend online without cached weights (~1.27 GB notice), and ready state with automatic `/animate` playback.

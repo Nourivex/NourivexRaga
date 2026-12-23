@@ -18,6 +18,10 @@ import { createClothing } from './clothing.js';
 import { createClothRuntime } from './cloth/runtime.js';
 import { createExporter } from './export/exporter.js';
 import { createPoseStudio } from './pose_studio.js';
+import {
+  KIMODO_QUANTS, getSavedKimodoUrl, saveKimodoUrl, buildCliCommand,
+  createKimodoPlayer, checkKimodoHealth, generateKimodoMotion,
+} from './kimodo_motion.js';
 import { createAgentCommands } from './agent_commands.js';
 import { createBridge } from './bridge.js';
 import { createStudioPlus } from './studio_plus.js';
@@ -270,6 +274,11 @@ const clothing = createClothing({
 });
 let exporterRef = null;
 const poseStudio = createPoseStudio(() => body);
+let syncKimodoUI = () => {};
+const kimodoPlayer = createKimodoPlayer({
+  getBody: () => body,
+  onStateChange: () => syncKimodoUI(),
+});
 setStatus(t('loading'));
 loader.load('./base_body.glb', async g => {
   // Hide raw GLB mesh until morph targets are reset to neutral so no deformed frame flashes
@@ -939,6 +948,7 @@ function captureState() {
     values: JSON.parse(JSON.stringify(values)),
     pose: poseStudio.getValues(),
     outfit: clothing.catalog ? clothing.worn() : null,
+    kimodoActive: kimodoPlayer.state().active ? kimodoPlayer.state().clipName : null,
   };
 }
 function statesEqual(a, b) {
@@ -966,6 +976,9 @@ async function restoreState(snap) {
       for (const [k, v] of Object.entries(snap.pose)) poseStudio.set(k, v);
       poseStudio.apply(!!animator?.state().clip);
       syncPoseSliders();
+    }
+    if (!snap.kimodoActive && kimodoPlayer.state().active) {
+      kimodoPlayer.stop();
     }
     if (snap.outfit && clothing.catalog) await clothing.setOutfit(snap.outfit);
     update();
@@ -1131,6 +1144,209 @@ const secAnim = section('secAnim', 'pose');
 secAnim.append(al, animSel, btnRow, sl, speedWrap);
 checkbox(secAnim, 'idleVary');
 
+// ---- Text-to-Motion (Kimodo Qwen, web/kimodo_motion.js) ----
+const secKimodo = section('secKimodo', 'pose');
+const kmPromptLabel = Object.assign(document.createElement('label'), { textContent: t('kmPromptLabel') });
+const kmPrompt = Object.assign(document.createElement('textarea'), {
+  className: 'kimodo-prompt',
+  placeholder: t('kmPromptPlaceholder'),
+  rows: 2,
+});
+kmPrompt.setAttribute('aria-label', t('kmPromptLabel'));
+
+const kmOpts = Object.assign(document.createElement('div'), { className: 'kimodo-opts' });
+const kmQuantWrap = document.createElement('div');
+const kmQuantLbl = Object.assign(document.createElement('label'), { textContent: t('kmQuant') });
+const kmQuantSel = document.createElement('select');
+kmQuantSel.setAttribute('aria-label', t('kmQuant'));
+for (const q of KIMODO_QUANTS) kmQuantSel.append(new Option(q.toUpperCase(), q));
+kmQuantSel.value = 'q4';
+kmQuantWrap.append(kmQuantLbl, kmQuantSel);
+
+const kmFramesWrap = document.createElement('div');
+const kmFramesLbl = Object.assign(document.createElement('label'), { textContent: t('kmFrames') });
+const kmFramesIn = Object.assign(document.createElement('input'), { type: 'number', min: 30, max: 600, step: 30, value: 150 });
+kmFramesIn.setAttribute('aria-label', t('kmFrames'));
+kmFramesWrap.append(kmFramesLbl, kmFramesIn);
+kmOpts.append(kmQuantWrap, kmFramesWrap);
+
+const kmApiLbl = Object.assign(document.createElement('label'), { textContent: t('kmApiLabel') });
+const kmApiRow = Object.assign(document.createElement('div'), { className: 'kimodo-api-row' });
+const kmApiIn = Object.assign(document.createElement('input'), { type: 'url', value: getSavedKimodoUrl(), placeholder: 'http://127.0.0.1:8001' });
+kmApiIn.setAttribute('aria-label', t('kmApiLabel'));
+kmApiIn.onchange = () => saveKimodoUrl(kmApiIn.value);
+const kmCheckBtn = Object.assign(document.createElement('button'), { type: 'button', textContent: t('kmCheckApi') });
+kmApiRow.append(kmApiIn, kmCheckBtn);
+
+const kmActions = Object.assign(document.createElement('div'), { className: 'kimodo-actions' });
+const kmGenBtn = Object.assign(document.createElement('button'), { type: 'button', className: 'primary', textContent: t('kmGenerate') });
+const kmLoadBtn = Object.assign(document.createElement('button'), { type: 'button', textContent: t('kmLoadGlb') });
+const kmFileIn = Object.assign(document.createElement('input'), { type: 'file', accept: '.glb,model/gltf-binary', hidden: true });
+kmActions.append(kmGenBtn, kmLoadBtn, kmFileIn);
+
+const kmStatus = Object.assign(document.createElement('div'), { className: 'kimodo-status' });
+kmStatus.dataset.state = 'idle';
+
+const kmPlayerBox = Object.assign(document.createElement('div'), { className: 'kimodo-player', hidden: true });
+const kmClipTitle = Object.assign(document.createElement('div'), { className: 'kimodo-player-name' });
+const kmPlayRow = Object.assign(document.createElement('div'), { className: 'btn-row' });
+const kmPlayBtn = Object.assign(document.createElement('button'), { type: 'button', textContent: t('pause') });
+const kmLoopBtn = Object.assign(document.createElement('button'), { type: 'button', textContent: t('kmLoop') });
+const kmStopBtn = Object.assign(document.createElement('button'), { type: 'button', textContent: t('kmStop') });
+kmPlayRow.append(kmPlayBtn, kmLoopBtn, kmStopBtn);
+kmPlayerBox.append(kmClipTitle, kmPlayRow);
+
+const kmCliWrap = Object.assign(document.createElement('div'), { className: 'kimodo-cli-wrap', hidden: true });
+const kmCliTitle = Object.assign(document.createElement('div'), { className: 'hint', textContent: t('kmCliFallback') });
+const kmCliPre = document.createElement('pre');
+const kmCopyCliBtn = Object.assign(document.createElement('button'), { type: 'button', textContent: t('kmCopyCli') });
+kmCliWrap.append(kmCliTitle, kmCliPre, kmCopyCliBtn);
+
+const setKmStatus = (msg, state = 'idle') => {
+  kmStatus.textContent = msg;
+  kmStatus.dataset.state = state;
+};
+const showKmCli = (mode = 'setup', clipPath = 'raga_motion.npz') => {
+  const frames = Math.max(30, Math.min(600, parseInt(kmFramesIn.value, 10) || 150));
+  kmCliPre.textContent = buildCliCommand({
+    prompt: kmPrompt.value.trim(),
+    quant: kmQuantSel.value,
+    frames,
+    sex: sexOf(values),
+    mode,
+    clipPath,
+  });
+  kmCliWrap.hidden = false;
+};
+
+syncKimodoUI = () => {
+  const st = kimodoPlayer.state();
+  kmPlayerBox.hidden = !st.active;
+  if (st.active) {
+    kmClipTitle.textContent = `${t('kmClipLoaded')} ${st.clipName} (${st.duration.toFixed(1)}s)`;
+    kmPlayBtn.textContent = st.paused ? t('play') : t('pause');
+    kmLoopBtn.classList.toggle('active', st.loop);
+  }
+};
+
+kmPlayBtn.onclick = () => {
+  const st = kimodoPlayer.state();
+  kimodoPlayer.setPaused(!st.paused);
+};
+kmLoopBtn.onclick = () => {
+  const st = kimodoPlayer.state();
+  kimodoPlayer.setLoop(!st.loop);
+};
+kmStopBtn.onclick = () => {
+  pushHistory(captureState());
+  kimodoPlayer.stop();
+  setKmStatus(t('kmStopUndo'), 'idle');
+  showToast(t('kmStopUndo'), t('undo'), doUndo);
+};
+
+kmCheckBtn.onclick = async () => {
+  const baseUrl = saveKimodoUrl(kmApiIn.value);
+  setKmStatus('…', 'busy');
+  const res = await checkKimodoHealth(baseUrl);
+  if (res.ok) {
+    const gpu = res.data?.gpus?.[0];
+    const info = gpu ? ` (${gpu.name}, ${gpu.vram_total_mb - gpu.vram_used_mb} MB free)` : '';
+    if (res.data?.models_cached === false) {
+      setKmStatus(`${t('kmApiOnline')}${info} — ${t('kmModelsMissing')}`, 'busy');
+    } else {
+      const tag = res.data?.models_cached ? ` · ${t('kmModelsReady')}` : '';
+      setKmStatus(`${t('kmApiOnline')}${info}${tag}`, 'ok');
+    }
+    kmCliWrap.hidden = true;
+  } else {
+    setKmStatus(`${t('kmApiOffline')} (${res.error})`, 'idle');
+    showKmCli('setup');
+  }
+};
+
+kmLoadBtn.onclick = () => kmFileIn.click();
+kmFileIn.onchange = async () => {
+  const file = kmFileIn.files?.[0];
+  kmFileIn.value = '';
+  if (!file) return;
+  try {
+    pushHistory(captureState());
+    if (animator?.state().clip) { animator.stop(); syncAnimUI(); }
+    const info = await kimodoPlayer.loadGlbFile(file);
+    setKmStatus(`${t('kmClipLoaded')} ${info.name}`, 'ok');
+    kmCliWrap.hidden = true;
+  } catch (err) {
+    setKmStatus(err?.message || t('kmNoAnimInGlb'), 'error');
+  }
+};
+
+kmGenBtn.onclick = async () => {
+  const prompt = kmPrompt.value.trim();
+  if (!prompt) {
+    setKmStatus(t('kmNeedPrompt'), 'error');
+    kmPrompt.focus();
+    return;
+  }
+  const baseUrl = saveKimodoUrl(kmApiIn.value);
+  const quant = kmQuantSel.value;
+  const frames = Math.max(30, Math.min(600, parseInt(kmFramesIn.value, 10) || 150));
+  kmGenBtn.disabled = true;
+  kmGenBtn.textContent = t('kmGenerating');
+  setKmStatus(t('kmGenerating'), 'busy');
+  try {
+    const res = await generateKimodoMotion(baseUrl, { prompt, quant, frames });
+    if (res?.glb_url) {
+      pushHistory(captureState());
+      if (animator?.state().clip) { animator.stop(); syncAnimUI(); }
+      const fullUrl = res.glb_url.startsWith('http') ? res.glb_url : `${baseUrl}${res.glb_url.startsWith('/') ? '' : '/'}${res.glb_url}`;
+      const info = await kimodoPlayer.loadGlbUrl(fullUrl, 'raga_kimodo.glb');
+      setKmStatus(`${t('kmClipLoaded')} ${info.name}`, 'ok');
+      kmCliWrap.hidden = true;
+    } else {
+      const npzOut = res?.outputs?.[0] || 'raga_motion.npz';
+      setKmStatus(`${t('kmNpzReady')} ${npzOut}`, 'ok');
+      showKmCli('bake', npzOut);
+    }
+  } catch (err) {
+    setKmStatus(`${t('kmApiOffline')}: ${err?.message || err}`, 'error');
+    showKmCli('setup');
+  } finally {
+    kmGenBtn.disabled = false;
+    kmGenBtn.textContent = t('kmGenerate');
+  }
+};
+
+kmCopyCliBtn.onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(kmCliPre.textContent);
+    kmCopyCliBtn.textContent = t('copied');
+    setTimeout(() => { kmCopyCliBtn.textContent = t('kmCopyCli'); }, 1500);
+  } catch {
+    kmCopyCliBtn.textContent = t('copied');
+  }
+};
+
+secKimodo.append(kmPromptLabel, kmPrompt, kmOpts, kmApiLbl, kmApiRow, kmActions, kmStatus, kmPlayerBox, kmCliWrap);
+onLangChange(() => {
+  kmPromptLabel.textContent = t('kmPromptLabel');
+  kmPrompt.placeholder = t('kmPromptPlaceholder');
+  kmPrompt.setAttribute('aria-label', t('kmPromptLabel'));
+  kmQuantLbl.textContent = t('kmQuant');
+  kmQuantSel.setAttribute('aria-label', t('kmQuant'));
+  kmFramesLbl.textContent = t('kmFrames');
+  kmFramesIn.setAttribute('aria-label', t('kmFrames'));
+  kmApiLbl.textContent = t('kmApiLabel');
+  kmApiIn.setAttribute('aria-label', t('kmApiLabel'));
+  kmCheckBtn.textContent = t('kmCheckApi');
+  if (!kmGenBtn.disabled) kmGenBtn.textContent = t('kmGenerate');
+  kmLoadBtn.textContent = t('kmLoadGlb');
+  kmLoopBtn.textContent = t('kmLoop');
+  kmStopBtn.textContent = t('kmStop');
+  kmCliTitle.textContent = t('kmCliFallback');
+  kmCopyCliBtn.textContent = t('kmCopyCli');
+  syncKimodoUI();
+});
+
 // Quick Pose Presets + Direct 53-bone Rig Adjustments (Humanoit-style)
 const secPosePresets = section('secPosePresets', 'pose');
 const posePresetGrid = Object.assign(document.createElement('div'), { className: 'preset-grid' });
@@ -1147,6 +1363,7 @@ for (const p of poseStudio.presets) {
   const b = Object.assign(document.createElement('button'), { type: 'button', textContent: t(p.key) });
   b.dataset.posePreset = p.id;
   b.onclick = () => {
+    if (kimodoPlayer.state().active) kimodoPlayer.stop();
     if (animator?.state().clip) { animator.stop(); syncAnimUI(); }
     poseStudio.applyPreset(p.id);
     poseStudio.apply(false);
@@ -1222,6 +1439,7 @@ function syncAnimUI() {
 }
 animSel.onchange = () => {
   if (!animator) return;
+  if (kimodoPlayer.state().active) kimodoPlayer.stop();
   const was = animator.state().clip;
   if (animSel.value) animator.play(animSel.value); else animator.stop();
   // clip -> clip crossfades and the cloth follows (idle -> run); to / from 'none' the pose jumps: restart the cloth
@@ -1443,10 +1661,14 @@ window.__breast.reset = () => breast.reset();
 // freezes real time; window.__cloth.advance(seconds) then steps everything at exactly 1/60 s (deterministic
 // filmstrips; the cloth solves on the main thread meanwhile).
 function tick(dt) {
-  if (animator && values.idleVary) idleVary?.update(dt, animator);
-  animator?.update(dt);
+  if (kimodoPlayer.state().active) {
+    kimodoPlayer.update(dt);
+  } else {
+    if (animator && values.idleVary) idleVary?.update(dt, animator);
+    animator?.update(dt);
+  }
   if (body) {
-    poseStudio.apply(!!animator?.state().clip);
+    poseStudio.apply(!!animator?.state().clip || kimodoPlayer.state().active);
     scene.updateMatrixWorld();                  // bones after the animator: gaze frame + hair capsules + cloth
     if (holdWeights) for (const m of parts) applyMorphWeights(m, holdWeights);
     else updateEyes(dt);
@@ -1545,6 +1767,7 @@ const app = {
     lights: Object.keys(LIGHT_PRESETS),
   },
   pose({ preset, joints, reset }) {
+    if (kimodoPlayer.state().active) kimodoPlayer.stop();
     if (animator?.state().clip) animator.stop();
     if (reset) poseStudio.reset();
     if (preset) { poseStudio.reset(); poseStudio.applyPreset(preset); }
@@ -1555,6 +1778,7 @@ const app = {
   },
   animate({ clip, paused, speed }) {
     if (!animator) throw new Error('animation is not available');
+    if (kimodoPlayer.state().active) kimodoPlayer.stop();
     if (speed !== undefined) animator.setSpeed(+speed);
     if (clip === 'none') animator.stop(); else if (clip) animator.play(clip);
     if (paused === true) animator.pause(); else if (paused === false) animator.resume();

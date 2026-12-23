@@ -1,0 +1,28 @@
+services:
+  kimodo-api:
+    build: .
+    container_name: raga-kimodo-api
+    # Uses port 8001 on host so it never conflicts with Nourivex Raga's static server on 8000.
+    ports:
+      - "127.0.0.1:8001:8000"
+    volumes:
+      - ./data:/data
+      - ../../output/base_body.glb:/app/base_body.glb:ro
+      - hf_cache:/root/.cache/huggingface
+    environment:
+      - HF_HOME=/root/.cache/huggingface
+      - DATA_DIR=/data
+      - DEFAULT_BASE_GLB=/app/base_body.glb
+      - KIMODO_CORS_ORIGINS=${KIMODO_CORS_ORIGINS:-*}
+      - HF_TOKEN=${HF_TOKEN:-}
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    restart: "no"
+
+volumes:
+  hf_cache:

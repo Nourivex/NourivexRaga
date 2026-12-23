@@ -26,4 +26,8 @@ deploy.htaccess
 AGENTS.local.md
 web/data/
 
+# Optional Kimodo Qwen generated artifacts
+tools/kimodo/data/*.glb
+tools/kimodo/data/*.npz
+
 memory.md

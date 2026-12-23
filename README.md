@@ -1,169 +1,172 @@
+<div align="center">
+
 # Nourivex Raga
 
-**3D Character Studio** - realistic, engine-agnostic 3D character generator.
-Blender (headless, MPFB/MakeHuman) builds a rigged base body with morph targets and exports a GLB plus a
-JSON sidecar with per-morph joint offsets. Any engine (Three.js here; Unity/Godot/Unreal later) drives
-sliders, skeleton and skin colour at runtime.
+**3D Character Studio** — realistic, engine-agnostic 3D character creator powered by Blender, glTF 2.0, and Three.js.
 
-> **Attribution & Modifications:**
-> - **Original project:** Created by **Kasper Olesen** (`kblood/CharacterCreator`), live viewer at https://dionysus.dk/webxr/charactercreator/.
-> - **Rebranded, modified, and updated by:** **Nourivex** (2026) as **Nourivex Raga** (*3D Character Studio*) - Obsidian & Teal studio theme (`#0d1112` / `#2dd4bf`), vertical icon rail, multi-language support (`EN` / `ID` / `ZH` with `localStorage` migration from `cc_*` to `raga_*`), dockable left/right sidebar, Pose & Rig Studio (6 quick pose presets + 15 direct bone sliders), camera and lighting preset bar, HUD quick toggles (underwear & floor grid), `raga_*` export filenames, and separated bald male/female Blender editing files.
-> - See [docs/CHANGELOG_NOURIVEX.md](docs/CHANGELOG_NOURIVEX.md) for the full list of modifications.
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/Code-GPL--3.0--or--later-2dd4bf?style=flat-square&labelColor=0d1112)](LICENSE)
+[![Assets: CC0-1.0](https://img.shields.io/badge/Output_Assets-CC0--1.0-2dd4bf?style=flat-square&labelColor=0d1112)](LICENSE-NOTES.md)
+[![Runtime: Three.js](https://img.shields.io/badge/Runtime-Three.js-edf3f2?style=flat-square&labelColor=0d1112)](web/)
+[![Blender: 5.2 LTS](https://img.shields.io/badge/Build-Blender_5.2_LTS-edf3f2?style=flat-square&labelColor=0d1112)](docs/BLENDER_WORKFLOW.md)
+[![Languages: EN | ID | ZH | DA](https://img.shields.io/badge/i18n-EN_%7C_ID_%7C_ZH_%7C_DA-edf3f2?style=flat-square&labelColor=0d1112)](web/i18n.js)
+[![Kimodo Qwen: Optional](https://img.shields.io/badge/Text--to--Motion-Kimodo_Qwen_(Optional)-2dd4bf?style=flat-square&labelColor=0d1112)](docs/KIMODO_QWEN.md)
 
-## Documentation
+[Quick Start](#quick-start) • [Features](#features) • [Kimodo Qwen](#text-to-motion-kimodo-qwen-optional) • [Agent Control (MCP)](#agent-control-mcp) • [Documentation](#documentation) • [License](#license)
 
-| Guide | Description |
+</div>
+
+---
+
+**Nourivex Raga** generates rigged, morph-driven 3D human characters in headless **Blender** (MPFB/MakeHuman) and exports clean **glTF 2.0 (`.glb`)** files paired with a JSON joint-offset sidecar. The included **Three.js Studio** drives body/face sliders, layered clothing, XPBD cloth physics, procedural animations, direct bone posing, optional **Kimodo Qwen** text-to-motion, and engine-ready exports right in the browser.
+
+> **Attribution:** Original project created by **Kasper Olesen** ([`kblood/CharacterCreator`](https://github.com/kblood/CharacterCreator)). Studio UI, Obsidian & Teal identity (`#0d1112` / `#2dd4bf`), localization, Pose & Rig Studio, Studio Plus/MCP, clothing variants, and optional Kimodo Qwen integration by **Nourivex** (2026). See [docs/CHANGELOG_NOURIVEX.md](docs/CHANGELOG_NOURIVEX.md).
+
+---
+
+## Features
+
+| Area | Highlights |
 |---|---|
-| [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | Complete Studio UI guide: tabs, languages, dockable sidebar, Pose & Rig Studio, camera/lighting bar, export, and URL parameters. |
-| [docs/BLENDER_EDITING_GUIDE.md](docs/BLENDER_EDITING_GUIDE.md) | Guide for editing the separated bald `male_ready.blend` and `female_ready.blend` files in Blender 5.2.6 LTS and preparing assets for re-export. |
-| [docs/CHANGELOG_NOURIVEX.md](docs/CHANGELOG_NOURIVEX.md) | Detailed log of Nourivex modifications on top of upstream `kblood/CharacterCreator`. |
-| [docs/STATUS.md](docs/STATUS.md) | Upstream technical status and baseline notes. |
-| [docs/EXPORT.md](docs/EXPORT.md) | glTF 2.0 export format, extras, and engine import notes. |
-| [docs/BLENDER_WORKFLOW.md](docs/BLENDER_WORKFLOW.md) | Upstream headless Blender/MPFB build workflow. |
+| **Studio UI (Obsidian & Teal)** | Glassmorphism inspector drawer (`300px`), vertical icon rail (`Body`, `Face`, `Style`, `Outfit`, `Pose`, `Export`), dockable left/right sidebar (`⇆`), live `EN \| ID \| ZH` switcher (`?lang=da` supported), search (`/`), Undo/Redo (`Ctrl+Z` / `Ctrl+Shift+Z`), saved characters, and toast notifications. |
+| **Body & Face Morphs** | 53-bone humanoid rig (`game_engine`), 92 morph targets incl. 32 corrective morphs, male/female switch, 16 macro + 5 bipolar body sliders, 13 bipolar face sliders, female chest sliders + damped-spring physics, random blinking, and gaze tracking. |
+| **Appearance & Hair** | Runtime PBR skin/iris/brow/lash/hair tinting (`KHR`/extras `tint.gain` contract), custom SSS skin shader in the viewer, and 8 swappable CC0 hair styles with optional shoulder collision. |
+| **Layered Clothing & Cloth Physics** | On-demand garment catalog (t-shirts incl. **Raga Tee** & **Plain T-shirt**, jeans, shorts, skirt, shirt, hoodie, dress, jacket, trench coat, boots, shoes, briefs, panties & bra variants) with body-zone skin hiding and a 60 Hz XPBD cloth solver (Web Worker + sync fallback). |
+| **Pose & Rig Studio** | 6 quick pose presets (`A-Pose`, `Relaxed`, `Contrapposto`, `Hero`, `Wave`, `Crouch`), 15 direct bone sliders (character-frame quaternion deltas), and procedural animation playback (`idle` + 3 variants, `walk`, `run`, `walk_back`, `strafe_left/right`, `jump`, `fall`, `land`). |
+| **Text-to-Motion (Optional)** | Self-contained **Kimodo Qwen** addon in [`tools/kimodo/`](tools/kimodo/) with GPU/VRAM & model-cache detection, CORS-enabled FastAPI backend on port `8001`, one-step `.glb` generation, and local **Load GLB** clip playback with Undo. |
+| **Engine-Ready Export & MCP** | Export baked or morph-target `.glb` (`raga_<sex>_<shape>[_anim].glb`), settings JSON, share links (`?character=`), and built-in zero-dependency **MCP server** (`npm run studio`). |
 
-## Status vs. scope v1
+---
 
-| Scope v1 item | Status |
-|---|---|
-| Body: height, weight, muscle, proportions, sex, age (morph targets) | **Done** - sex is a male/female switch (default male), 16 linearised macro morphs, 5 bipolar body sliders. Height range capped (tall ~ +0.3 m instead of +0.7 m). 32 corrective morphs (`corr_A__B`, weight = inf(A) x inf(B)) restore the MakeHuman combined shapes at extremes (gender x age, weight x muscle, cup x firmness, ...). |
-| Female chest | **Done** - "Chest" section (female only): size, firmness, height, spacing, shape (MakeHuman CC0 breast macros + breast detail targets); limited breast physics (damped spring on 6 generated morphs, ~1 cm at a run, toggle). See [docs/BREAST_PHYSICS.md](docs/BREAST_PHYSICS.md). |
-| Skeleton follows body morphs (so animation does not distort) | **Done** - `output/base_body.joints.json` sidecar + `applySkeleton()` in `web/character.js`. |
-| Skin colour (runtime material baseColor) | **Done** - CC0 skin texture (albedo 2048 px + generated normal map) normalised to grey, tinted at runtime (see "Colour tints"). |
-| Standard humanoid rig | **Done** - MPFB `game_engine` rig (53 bones). Retarget test with Mixamo/KayKit clips: **planned**. |
-| Animation: idle (+ 3 variants), walk, run, walk backward, strafe left/right, jump / fall / land | **Done** - own procedural clips on canonical (VRM-style) joint names, rotations only, adapt to the current body (leg IK keeps feet planted). Baked to `output/animations/*.json` and `output/base_body_anim.glb`. See [docs/ANIMATION_PLAN.md](docs/ANIMATION_PLAN.md) and [docs/ANIMATION_CLIPS.md](docs/ANIMATION_CLIPS.md). |
-| Eyes (+ iris colour), eyebrows, eyelashes, teeth, tongue | **Done** - MakeHuman CC0 assets, fitted to every morph, rigid on the `head` bone. Blinking (MakeHuman eyelid expression units, random 2-6 s, 120-180 ms) and optional look-at camera/mouse (rigid eyeball-rotation morphs, clamped) - morph-only, no bone writes (`web/eyelife.js`). |
-| Face sliders | **Done** - 13 bipolar sliders (nose, mouth, chin, jaw, cheeks, eyes, forehead, ...) on 26 MakeHuman detail targets, "Face" UI section; eyes/brows/lashes/teeth/hair follow. |
-| Hair: swappable meshes + hair colour | **Done** - 8 CC0 styles (short02, bob02, long01, ponytail01, braid01, short04, bob01, afro01) as on-demand `output/hair_<id>.glb` + `output/hair.json`; colour picker; root-to-tip shade; optional shoulder/back capsule push-out in the vertex shader (toggle). No beard (none in the CC0 pack), no hair physics. |
-| Clothing: swappable parts fitted to the body | **Prototype** - T-shirt, jeans, skirt, shoes, shorts, long-sleeve shirt (collar, placket, cuffs) and hoodie (kangaroo pocket, rib bands, a hood lying down generated by project code; conflicts with the coat), a short jacket (outerwear over the T-shirt / shirt; conflicts with the coat, hoodie and dress), ankle boots (mid-calf leather shaft; jeans worn over them) (CC0 MakeHuman system pack), a dress (CC0 bodice + a simulated knee-length A-line skirt and belt generated by project code; occupies top + bottom, conflicts with the coat and jacket) and a long dark "Syndicate" coat (CC0 jacket cut at the waist + a floor-length skirt, belt, tall standing collar and peaked lapels generated by project code; the T-shirt is hidden where the pinned coat covers it), default underwear generated by project code (male: briefs; female: panties + bra; worn by default, swapped with the sex switch, can be recoloured or taken off; not drawn where other garments cover it), each an on-demand `output/clothing_<id>.glb` + `output/clothing.json` (slots underwear/bra/top/bottom/shoes/outerwear, layers, occupies/conflicts, body zones, primary + secondary colour). Fitted to every body morph, skinned to the same 53 bones; the covered skin is hidden per zone. Cloth data (pin mask, `ccCloth` extras, `body_colliders.json`, [docs/CLOTH_SPEC.md](docs/CLOTH_SPEC.md)). |
-| Cloth simulation | **Done** - XPBD solver in `web/cloth/` for every garment with cloth data (coat, skirt): fixed 60 Hz, Web Worker with sync fallback, body capsules that follow sliders + animation, floor, wind; "Cloth physics" toggle + wind slider; the cloth also collides with the garments worn under it, including the shoes (not the skin-tight underwear). Visible penetrations remain (socks/shoes, skirt, coat in run with the worker; `tools/cloth_integrity.mjs` baseline in docs/STATUS.md). Numbers and design: [docs/CLOTH_RUNTIME.md](docs/CLOTH_RUNTIME.md). |
-| Combined macro interactions (e.g. gender x weight) | **Partly** - the 32 largest pairs have corrective morphs; other pairs (and 3-way combinations) are still linear. |
-| Export to engines | **Done** - "Export" section: glTF 2.0 `.glb` of the configured character (baked shape or all morphs, rest or current pose, optional all clips fitted to the body, tints baked, cloth / jiggle data and credits in extras) + settings JSON save/load and `?character=` share links. Checked with glTF-Validator (0 errors), three.js re-import and Blender 5.2 (≤ 0.001 mm). Unity/Godot/Unreal not verified. See [docs/EXPORT.md](docs/EXPORT.md). |
+## Quick Start
 
-Details and the running TODO list: [docs/STATUS.md](docs/STATUS.md).
+Requires **HTTP** (not `file://`) because the studio loads ES modules and `.glb` assets.
 
-## Layout
+### Linux / macOS
 
-| Path | Contents |
-|---|---|
-| `blender/` | bpy build scripts (`build_base.py`, `bake_clips.py`; helpers in `blender/tools/`) |
-| `output/` | built assets: `base_body.glb` (body + face parts), `base_body.joints.json`, `hair_<id>.glb` + `hair.json`, `clothing_<id>.glb` + `clothing.json`, `body_colliders.json`, `base_body_anim.glb` (base + baked clips), `animations/*.json` |
-| `web/` | Three.js viewer + slider UI; `character.js` is the engine-agnostic slider -> morph/skeleton mapping; `humanoid.js` + `animation/` = canonical skeleton, clips, animator |
-| `tools/` | node scripts: `sample_clips.mjs` (clips -> JSON), `check_anim_glb.mjs` (validates the baked GLB), `glb.mjs` (GLB reader for tests/tools), `cloth_check.mjs` (garment penetration / holes / stretch report), `make_colliders.mjs` (writes `output/body_colliders.json`), `cloth_sim.mjs` (headless cloth run: stretch / penetration / hem numbers per body), `cloth_integrity.mjs` (visible layer penetrations per outfit x body x clip; exit 1 above thresholds), `check_garment.mjs` (one garment against every clothing rule: `node tools/check_garment.mjs <id|path.glb> [--bodies all]`, see `docs/CLOTHING_GUIDE.md`) |
-| `tests/` | `node --test` tests (`assets.test.mjs` checks the built face/hair assets in `output/`, `clothing.test.mjs` the garments, `cloth.test.mjs` the cloth simulation, `integrity.test.mjs` visible cloth penetrations (its `KNOWN_FAILING` list holds 1 case on the old body that still fails) and socks inside the shoe on every body, `breast.test.mjs` sex switch, breast morphs and physics, `check_garment.test.mjs` every catalog garment through `tools/check_garment.mjs`) |
-| `docs/` | `BLENDER_WORKFLOW.md` (how the build works, gotchas), `STATUS.md`, `ANIMATION_PLAN.md` (pose convention, contracts), `CLOTHING_GUIDE.md` (how to make a new garment: routes, rules, checklist), `CLOTH_SPEC.md` (cloth data), `CLOTH_RUNTIME.md` (cloth solver), `BREAST_PHYSICS.md` (sex, chest sliders, breast physics), `EXPORT.md` (glTF export: options, file structure, extras, engine import notes, bone table) |
-| `build/` | generated, git-ignored: staging site `build/site/`, MakeHuman asset pack `build/mh_assets/`, prepared textures `build/textures/`, `.blend` snapshot `build/blend/` |
-
-## Build the assets
-
-Requires Blender 5.2 (a portable install is fine; `<blender>` below is the path to its `blender.exe`, `<scratch>` a
-work folder outside the repo) with the MPFB 2 extension installed
-(see [docs/BLENDER_WORKFLOW.md](docs/BLENDER_WORKFLOW.md) for the install workaround).
-
-```powershell
-python blender\tools\fetch_mh_assets.py      # once: MakeHuman CC0 system asset pack (280 MB download) -> build\mh_assets
-<blender> -b --python blender\build_base.py -- output\base_body.glb
-python blender\tools\check_glb.py            # must end with CHECK OK
-node tools\make_colliders.mjs               # output\body_colliders.json (cloth colliders)
-node tools\cloth_check.mjs                  # optional: garment penetration report
-node tools\cloth_sim.mjs trenchcoat skirt   # optional: cloth simulation numbers (8 bodies, 10 s)
-node tools\cloth_integrity.mjs              # optional: visible cloth penetrations (8 outfits x 9 bodies, over the default underwear, ~12 min)
+```bash
+mkdir -p build/site
+cp -r web/* build/site/
+cp output/*.glb output/*.json build/site/
+python3 -m http.server 8000 --directory build/site --bind 127.0.0.1
 ```
 
-Writes `output/base_body.glb`, `output/base_body.joints.json`, `output/hair_<id>.glb` + `output/hair.json`,
-`output/clothing_<id>.glb` + `output/clothing.json` (and a .blend snapshot in `build/blend/`). `--no-assets` builds
-the old bare body with a flat material; `--no-clothing` skips the garments.
-Blender output is noisy; look for the `BUILD ...` lines.
-
-Size (2026-10-01): `base_body.glb` 7.23 MB (incl. the `_CCZONE` body-zone attribute) (92 morph targets, deltas quantised with `KHR_mesh_quantization`),
-hair 1.0-2.1 MB per style, `base_body_anim.glb` 8.21 MB. The viewer loads the base + the default hair = ~8.3 MB;
-other styles are fetched only when picked, which is why hair is not inside the base GLB. Garments: T-shirt
-0.39 MB, jeans 0.42 MB, skirt 0.20 MB, shoes 0.85 MB, trench coat 1.01 MB, shorts 0.24 MB, long-sleeve shirt 0.61 MB,
-hoodie 0.68 MB, dress 0.74 MB, jacket 0.86 MB, boots 0.70 MB, briefs 0.23 MB, panties 0.18 MB, bra 0.29 MB, each loaded when first worn (the default underwear right after the base).
-
-## Colour tints
-
-Tintable materials (Skin, Iris, Eyebrow, Eyelash, Hair_*) carry glTF material extras
-`{"tint": {"gain": g, "default": "#rrggbb"}}` (three.js: `material.userData.tint`). Their textures are
-normalised at build time to a neutral grey with linear mean `1/g` (skin per channel, the others by luminance),
-so `baseColor = tint (linear) * g` renders on average exactly the picked colour while the texture keeps
-its detail (pores, lips, strands, iris fibres). The GLB's own baseColorFactor is the default tint (clamped to 1).
-Engines without this: set `baseColor = tint * gain` yourself (`applyTint` in `web/character.js`).
-
-The viewer's skin shader (`web/materials.js`: wrap-lighting SSS, back-light transmission through ears/nose,
-pore micro-normals, male areola tone-down) does not change this contract: it only redistributes the lit colour
-or blends toward `color / gain` (the picked tint), so any skin colour keeps working. Engines that ignore it just
-get the plain PBR look.
-
-## Run locally
+### Windows (PowerShell)
 
 ```powershell
 New-Item -ItemType Directory -Force build\site | Out-Null
-Copy-Item web\* build\site -Recurse -Force; Copy-Item output\*.glb, output\*.json build\site -Force
-python -m http.server -d build\site 8000    # open http://localhost:8000/
+Copy-Item web\* build\site -Recurse -Force
+Copy-Item output\*.glb, output\*.json build\site -Force
+python -m http.server -d build\site 8000
 ```
 
-(`.\deploy.ps1 -StageOnly` does the same staging.) The page needs HTTP (not `file://`) because it loads the
-GLB and ES modules. For scripted tests it exposes `window.__ready` and `window.__set(id, value)` (ids: the
-sliders, `skin`, `eyeColor`, `hairColor`, `browColor`, and `hair` = style id or `none`, which returns a
-promise; clothing: `outfit` = ids array/comma string/null, `wear` = id, `takeOff` = slot, `clothColor` =
-`{id, primary, secondary}`, `underwear` = true/false: default underwear on/off), `window.__hairState()`, `window.__clothingState()`, `window.__cloth()` (cloth stats; `.reset()`, `.manual(bool)`, `.advance(s)`), `window.__camTo(pos, target)`, `window.__view(name)`, `window.__anim` / `window.__animProbe()`, and the URL
-params `?anim=walk&animT=0.3&animSpeed=1.5` (animT = seek + pause; any clip name, e.g. `jump`), `?idleVary=0|1` (`?idleSeed=n`), `?hair=long01|none`, `?outfit=tshirt,jeans,shoes,trenchcoat` (the sex's default underwear is added unless the list holds underwear; `?outfit=none` or `?outfit=` = naked), `?underwear=0`, `?cloth=0|1`, `?wind=0..1`, `?clothWorker=0`,
-`?view=front|side|back|face|eyes|mouth|face34|faceSide|headBack|shoulderBack`, `?lang=en`, `?sex=male|female`, `?breast=0|1` (breast physics),
-`?blink=0|1`, `?look=off|camera|mouse`, `?hairCollide=0|1` (with `?shot` blink/look default to off so screenshots
-are deterministic). Sex: `__set('sex', 'male'|'female'|1|0)` (`__values().sex`); breast sliders `breastSize`, `breastFirmness`, `breastHeight`, `breastSpacing`, `breastProjection`, toggle `breastPhysics`; `window.__breast()` (+ `.reset()`) gives the physics state. More hooks: `window.__values()`, `window.__eyes` (`state()`, `weights()`, `blinkNow()`,
-`gaze(yawDeg, pitchDeg)`, `hold(weights)`), `window.__hairUniforms`. Export (docs/EXPORT.md): `await window.__export(options)` -> GLB
-`ArrayBuffer`, `window.__exportSettings()`, `await window.__loadSettings(settings)`, `window.__shareLink()`, `window.__exportStats()`, URL param
-`?character=<base64url JSON | JSON | url.json>`.
+Open **`http://127.0.0.1:8000/`** in your browser.
 
-## Agent control (MCP)
+---
 
-```sh
-npm run studio        # app + MCP on http://127.0.0.1:8765/ (RAGA_PORT to change)
+## Text-to-Motion: Kimodo Qwen (Optional)
+
+Kimodo Qwen is bundled cleanly inside [`tools/kimodo/`](tools/kimodo/) and is **100% optional** — Nourivex Raga works fully without downloading Docker images, PyTorch, or model weights.
+
+```bash
+# Checks GPU/VRAM and asks for confirmation before building/downloading (~1.27 GB model weights)
+bash tools/kimodo/setup.sh
 ```
 
-Open the address, then **Settings** (gear in the icon rail) shows the ready-to-copy HTTP and stdio MCP configuration.
-The open window is what the agent controls; the Settings checkbox disconnects it. Tools: `raga_get_state`,
-`raga_list_options`, `raga_set_body`, `raga_set_appearance`, `raga_set_outfit`, `raga_apply_preset`, `raga_set_pose`,
-`raga_play_animation`, `raga_set_view`, `raga_screenshot`, `raga_export` (writes to `build/exports/`),
-`raga_load_character`, `raga_undo`, `raga_reset`. The server listens on 127.0.0.1 only, requires the token in
-`build/mcp-token`, and checks Host / Origin. No npm packages needed. Child-age characters are always kept dressed.
+Once started (port **`8001`**, no conflict with port `8000`), open **Pose → Text-to-Motion (Kimodo Qwen) → Check API** to inspect GPU/model readiness, generate animations from text, or load any `.glb` clip directly with **Load GLB**.
 
-## Tests and baking the animations
+> Read the complete guide (architecture, VRAM table, API reference, CLI fallback, troubleshooting): **[docs/KIMODO_QWEN.md](docs/KIMODO_QWEN.md)**
 
-```powershell
-npm test                                    # = node --test "tests/*.test.mjs" (Node >= 22; package.json). One three.js test is skipped unless THREE_DIR points at a three package
-node tools/sample_clips.mjs                 # clips -> output/animations/*.json (60 fps default)
-# fresh .blend of the base body into a scratch folder (never into output/), then bake:
-<blender> -b --python blender\build_base.py -- <scratch>\base_body.glb --blend <scratch>\base_body.blend
-<blender> -b --python blender\bake_clips.py -- --blend <scratch>\base_body.blend
-node tools/check_anim_glb.mjs               # must end with CHECK OK
+---
+
+## Agent Control (MCP)
+
+Run the built-in zero-dependency studio server to let AI agents inspect, style, pose, screenshot, and export characters live:
+
+```bash
+npm run studio   # App + MCP endpoint at http://127.0.0.1:8765/ (override via RAGA_PORT)
 ```
 
-Re-run `sample_clips.mjs` + bake whenever `web/animation/clips.js` changes. Clip list, numbers, the one-shot /
-idle-variation rules and how to add a clip: [docs/ANIMATION_CLIPS.md](docs/ANIMATION_CLIPS.md).
+Open **Settings** (gear icon in the icon rail) to copy the ready-to-use HTTP or stdio MCP configuration. The server binds to `127.0.0.1` only, checks `Host`/`Origin`, requires the token in `build/mcp-token`, and enforces child-age clothing rules.
 
-## License
+**Available tools:** `raga_get_state`, `raga_list_options`, `raga_set_body`, `raga_set_appearance`, `raga_set_outfit`, `raga_apply_preset`, `raga_set_pose`, `raga_play_animation`, `raga_set_view`, `raga_screenshot`, `raga_export`, `raga_load_character`, `raga_undo`, `raga_reset`.
 
-Short version (full table in [LICENSE-NOTES.md](LICENSE-NOTES.md)):
+---
 
-The code in this repository is licensed under **GPL-3.0-or-later** ([LICENSE](LICENSE)), original Copyright (C) 2026
-**Kasper Olesen** (`kblood/CharacterCreator`), with UI, localization, Pose Studio, and Blender workflow modifications
-by **Nourivex** (2026). It was MIT until 2026-10-03; earlier commits and copies received under MIT stay MIT for those who
-received them (details in [LICENSE-NOTES.md](LICENSE-NOTES.md)). Generated files under `output/` are CC0-1.0 as
-listed below. Using the plugin in a game:
-[LICENSE-NOTES.md, "Using the plugin in a game"](LICENSE-NOTES.md#using-the-plugin-in-a-game-gpl-30-or-later)
-(not legal advice).
+## Build Assets from Blender
 
-- **MPFB 2** is GPL-3.0-or-later code (compatible with ours). It runs inside Blender at build time only and is not
-  part of the plugin/runtime or the output.
-- **MakeHuman base mesh, targets, rig and weights** and the shipped **skin texture, eyes, eyebrows,
-  eyelashes, teeth, tongue and 8 hair styles** (MakeHuman CC0 system pack, verified per asset by the build)
-  are **CC0**, so the exported `output/*.glb` / `*.json` are free to use, including commercially, with no
-  attribution required.
-- **three.js** is MIT (a third-party library, GPL-compatible; its notice is kept).
-- **Clothing**: T-shirt, jeans, skirt, shoes are CC0 MakeHuman system assets (checked by the build); the trench
-  coat is the CC0 `male_casualsuit05` jacket plus a project-generated long skirt, belt, standing collar and
-  lapels (see LICENSE-NOTES.md).
-- Future assets: check each one's license (prefer CC0) and list it in LICENSE-NOTES.md.
-- Files our pipeline generates from CC0 sources and our own data are CC0-1.0; a file derived from a CC-BY asset
-  would keep the attribution requirement (none today).
+Requires **Blender 5.2 LTS** with the **MPFB 2** extension installed (see [docs/BLENDER_WORKFLOW.md](docs/BLENDER_WORKFLOW.md)).
+
+```bash
+python3 blender/tools/fetch_mh_assets.py                    # Once: MakeHuman CC0 pack (~280 MB) -> build/mh_assets
+blender -b --python blender/build_base.py -- output/base_body.glb
+python3 blender/tools/check_glb.py                          # Must end with CHECK OK
+node tools/make_colliders.mjs                               # Writes output/body_colliders.json
+```
+
+Optional verification & baking tools:
+
+```bash
+npm test                                                    # Run Node >= 22 test suite
+node tools/sample_clips.mjs                                 # Sample procedural clips -> output/animations/*.json
+node tools/check_anim_glb.mjs                               # Validate baked animated GLB
+node tools/check_garment.mjs <id|path.glb> --bodies all     # Validate one garment against all rules
+node tools/cloth_sim.mjs trenchcoat skirt                   # Headless cloth simulation report
+node tools/cloth_integrity.mjs                              # Visible layer penetration audit (~12 min)
+```
+
+---
+
+## Repository Structure
+
+| Path | Description |
+|---|---|
+| `web/` | Three.js Studio UI, `character.js` morph/skeleton mapper, `humanoid.js` + `animation/`, `cloth/`, `pose_studio.js`, `kimodo_motion.js`, `i18n.js`, `studio_plus.js`. |
+| `output/` | Built runtime assets (`base_body.glb`, `base_body.joints.json`, `hair_*.glb`, `clothing_*.glb`, `body_colliders.json`, `base_body_anim.glb`, JSON manifests). |
+| `blender/` | Headless bpy build & baking scripts (`build_base.py`, `bake_clips.py`, `make_bras.py`, `make_panties.py`, `tools/`). |
+| `tools/` | Node validation & cloth scripts, plus optional self-contained **`tools/kimodo/`** backend. |
+| `mcp/` | Built-in zero-dependency MCP HTTP/stdio server (`npm run studio`). |
+| `tests/` | Automated `node --test` suite (rig, morphs, animations, clothing, cloth physics, breast physics, MCP). |
+| `docs/` | Complete user, Blender, Kimodo Qwen, export, clothing, and changelog documentation. |
+| `build/` | Generated & git-ignored (`build/site/`, `build/blend/`, `build/mh_assets/`, `build/exports/`). |
+
+---
+
+## Documentation
+
+| Guide | Contents |
+|---|---|
+| [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | Studio UI walkthrough: tabs, languages, dockable sidebar, Pose Studio, camera/lighting, export. |
+| [docs/KIMODO_QWEN.md](docs/KIMODO_QWEN.md) | **Complete Kimodo Qwen (Text-to-Motion) guide:** optional setup, VRAM matrix, API reference, CLI fallback, troubleshooting. |
+| [docs/BLENDER_EDITING_GUIDE.md](docs/BLENDER_EDITING_GUIDE.md) | Editing separated bald `male_ready.blend` & `female_ready.blend` files in Blender 5.2 LTS. |
+| [docs/BLENDER_WORKFLOW.md](docs/BLENDER_WORKFLOW.md) | Headless Blender + MPFB 2 build pipeline and troubleshooting. |
+| [docs/EXPORT.md](docs/EXPORT.md) | glTF 2.0 export format, extras, tint contract, and engine import notes. |
+| [docs/CLOTHING_GUIDE.md](docs/CLOTHING_GUIDE.md) | Building and validating new garments (`check_garment.mjs`). |
+| [docs/CLOTH_SPEC.md](docs/CLOTH_SPEC.md) · [docs/CLOTH_RUNTIME.md](docs/CLOTH_RUNTIME.md) | Cloth data specification and 60 Hz XPBD runtime solver. |
+| [docs/BREAST_PHYSICS.md](docs/BREAST_PHYSICS.md) | Sex switch, chest morph sliders, and damped-spring physics. |
+| [docs/ANIMATION_PLAN.md](docs/ANIMATION_PLAN.md) · [docs/ANIMATION_CLIPS.md](docs/ANIMATION_CLIPS.md) | Canonical rig convention, procedural clips, and baking rules. |
+| [docs/CHANGELOG_NOURIVEX.md](docs/CHANGELOG_NOURIVEX.md) | Full changelog of Nourivex modifications on top of upstream. |
+| [docs/STATUS.md](docs/STATUS.md) | Technical status and baseline notes. |
+
+---
+
+## Colour Tint Contract
+
+Tintable materials (`Skin`, `Iris`, `Eyebrow`, `Eyelash`, `Hair_*`) carry glTF material extras `{"tint": {"gain": g, "default": "#rrggbb"}}`. Textures are normalized at build time so setting `baseColor = tint (linear) * g` produces the exact chosen colour while keeping pores, lips, iris fibres, and hair strands intact.
+
+## URL Parameters & Test Hooks
+
+Common query parameters: `?lang=en|id|zh|da`, `?sex=male|female`, `?hair=<id>|none`, `?outfit=<ids>|none`, `?underwear=0|1`, `?anim=<clip>&animT=0.3&animSpeed=1.5`, `?idleVary=0|1`, `?cloth=0|1`, `?wind=0..1`, `?breast=0|1`, `?view=front|side|back|face|face34|torso|legs`, `?character=<base64url JSON>`.
+
+Scripted runtime hooks: `window.__ready`, `window.__set(id, value)`, `window.__values()`, `window.__hairState()`, `window.__clothingState()`, `window.__cloth()`, `window.__breast()`, `window.__anim`, `window.__eyes`, `window.__view(name)`, `window.__export(options)`.
+
+---
+
+## License & Attribution
+
+Full breakdown in [LICENSE-NOTES.md](LICENSE-NOTES.md).
+
+- **Repository code:** **GPL-3.0-or-later** ([LICENSE](LICENSE)) — original Copyright © 2026 **Kasper Olesen** (`kblood/CharacterCreator`), modified and extended by **Nourivex** (2026). *(Commits prior to 2026-10-03 remain MIT for recipients who obtained them under MIT.)*
+- **Generated assets (`output/`):** **CC0-1.0** — built from CC0 MakeHuman system assets and project-original generators (usable commercially without attribution).
+- **MPFB 2:** GPL-3.0-or-later, invoked only inside Blender at build time (not bundled in the runtime).
+- **Three.js:** MIT (third-party library, GPL-compatible).
+- **Optional Kimodo Qwen addon (`tools/kimodo/`):** Based on [`ubaada/kimodo-qwen-adapter`](https://github.com/ubaada/kimodo-qwen-adapter) (**Apache-2.0**) with frozen [`nvidia/Kimodo-SOMA-RP-v1.2`](https://huggingface.co/nvidia/Kimodo-SOMA-RP-v1.2) downloaded only when the user opts in.
