@@ -367,6 +367,38 @@ export const I18N = {
   },
 };
 
+// Studio tools and agent (MCP) settings (web/studio_plus.js)
+Object.assign(I18N.en, {
+  settings: 'Settings', close: 'Close', search: 'Search controls…  ( / )', searchEmpty: 'No matching control',
+  randomize: 'Randomize', snapshotBtn: 'Photo', saveChar: 'Save character', secSaved: 'Saved characters', savedEmpty: 'Nothing saved yet',
+  load: 'Load', remove: 'Delete', saveFailed: 'Could not save (browser storage is full)', savedOk: 'Character saved', loadFailed: 'Could not load the character',
+  setAgent: 'Agent (MCP)', setView: 'Display', panelWidth: 'Panel width', uiScale: 'Interface size', shortcuts: 'Shortcuts: 1-6 tabs, / search, R randomize, S settings',
+  mcpAllow: 'Allow agents to control this window', mcpOn: 'Connected, waiting for agent commands', mcpOff: 'Disconnected', mcpWait: 'Connecting…',
+  mcpReplaced: 'Another Raga window took over', mcpNoServer: 'Run "npm run studio" and open the address it prints to use MCP.',
+  mcpHttp: 'MCP over HTTP (recommended)', mcpStdio: 'MCP over stdio', copy: 'Copy', copied: 'Copied', mcpRecent: 'Recent agent actions', mcpNone: 'None yet',
+  mcpSecret: 'The command contains a secret token. Keep it private.',
+});
+Object.assign(I18N.id, {
+  settings: 'Atur', close: 'Tutup', search: 'Cari kontrol…  ( / )', searchEmpty: 'Tidak ada kontrol yang cocok',
+  randomize: 'Acak', snapshotBtn: 'Foto', saveChar: 'Simpan karakter', secSaved: 'Karakter tersimpan', savedEmpty: 'Belum ada yang disimpan',
+  load: 'Muat', remove: 'Hapus', saveFailed: 'Gagal menyimpan (penyimpanan browser penuh)', savedOk: 'Karakter disimpan', loadFailed: 'Gagal memuat karakter',
+  setAgent: 'Agen (MCP)', setView: 'Tampilan', panelWidth: 'Lebar panel', uiScale: 'Ukuran antarmuka', shortcuts: 'Pintasan: 1-6 tab, / cari, R acak, S pengaturan',
+  mcpAllow: 'Izinkan agen mengontrol jendela ini', mcpOn: 'Tersambung, menunggu perintah agen', mcpOff: 'Terputus', mcpWait: 'Menyambungkan…',
+  mcpReplaced: 'Diambil alih jendela Raga lain', mcpNoServer: 'Jalankan "npm run studio" lalu buka alamat yang tampil untuk memakai MCP.',
+  mcpHttp: 'MCP lewat HTTP (disarankan)', mcpStdio: 'MCP lewat stdio', copy: 'Salin', copied: 'Tersalin', mcpRecent: 'Aksi agen terakhir', mcpNone: 'Belum ada',
+  mcpSecret: 'Perintah ini berisi token rahasia. Jangan dibagikan.',
+});
+Object.assign(I18N.zh, {
+  settings: '设置', close: '关闭', search: '搜索控件…  ( / )', searchEmpty: '没有匹配的控件',
+  randomize: '随机', snapshotBtn: '拍照', saveChar: '保存角色', secSaved: '已保存的角色', savedEmpty: '尚未保存',
+  load: '载入', remove: '删除', saveFailed: '保存失败（浏览器存储已满）', savedOk: '角色已保存', loadFailed: '无法载入角色',
+  setAgent: '智能体 (MCP)', setView: '显示', panelWidth: '面板宽度', uiScale: '界面大小', shortcuts: '快捷键：1-6 标签页，/ 搜索，R 随机，S 设置',
+  mcpAllow: '允许智能体控制此窗口', mcpOn: '已连接，等待指令', mcpOff: '已断开', mcpWait: '连接中…',
+  mcpReplaced: '已被另一个 Raga 窗口接管', mcpNoServer: '运行 "npm run studio" 并打开显示的地址即可使用 MCP。',
+  mcpHttp: 'HTTP 方式（推荐）', mcpStdio: 'stdio 方式', copy: '复制', copied: '已复制', mcpRecent: '最近的智能体操作', mcpNone: '暂无',
+  mcpSecret: '该命令包含密钥，请勿分享。',
+});
+
 export const HAIR_LABELS = {
   short02: { en: 'Short', id: 'Pendek', zh: '短发', da: 'Kort' },
   bob02: { en: 'Bob', id: 'Bob', zh: '波波头', da: 'Page' },

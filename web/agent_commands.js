@@ -2,8 +2,9 @@
 // Commands an AI agent can run (MCP tool raga_<name>). No three.js: everything goes through `app` (web/main.js).
 // Each command checks all arguments before it changes anything, and records one undo step.
 import { SLIDERS } from './character.js';
-import { POSE_IDS, POSE_PRESET_IDS, CLIP_IDS, VIEW_IDS, LIGHT_IDS } from './agent_catalog.js';
+import { CLIPS } from './animation/clips.js';
 
+const CLIP_IDS = Object.keys(CLIPS);
 const COLOR_KEYS = ['skin', 'eyeColor', 'hairColor', 'browColor'];
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const BODY_SLIDERS = SLIDERS.filter(s => !s.binary);
@@ -19,8 +20,8 @@ const HANDLERS = {
     sliders: BODY_SLIDERS.map(s => ({ id: s.id, group: s.group, range: [-1, 1] })),
     sex: ['male', 'female'], colors: COLOR_KEYS, hair: ['none', ...app.hairStyles()],
     clothing: app.clothing.catalog?.items.map(i => ({ id: i.id, slot: i.slot, sex: i.sex ?? 'any' })) ?? [],
-    characterPresets: app.presetIds?.() ?? [], posePresets: POSE_PRESET_IDS, poseJoints: app.poseJoints?.() ?? POSE_IDS,
-    clips: ['none', ...CLIP_IDS], views: VIEW_IDS, lights: LIGHT_IDS,
+    characterPresets: app.presetIds(), posePresets: app.lists.posePresets, poseJoints: app.lists.poseJoints,
+    clips: ['none', ...CLIP_IDS], views: app.lists.views, lights: app.lists.lights,
   }),
 
   async set_body(app, { sex, sliders = {} }) {
@@ -32,6 +33,7 @@ const HANDLERS = {
     app.pushHistory();
     if (sex !== undefined) await app.set('sex', sex);
     for (const [id, v] of Object.entries(sliders)) await app.set(id, v);
+    await app.settled?.();
     return HANDLERS.get_state(app);
   },
 
@@ -65,9 +67,9 @@ const HANDLERS = {
   },
 
   set_pose(app, { preset, joints = {}, reset }) {
-    if (preset !== undefined) oneOf('pose preset', preset, POSE_PRESET_IDS);
+    if (preset !== undefined) oneOf('pose preset', preset, app.lists.posePresets);
     for (const [id, v] of Object.entries(joints)) {
-      oneOf('joint', id, app.poseJoints?.().map(j => j.id) ?? POSE_IDS);
+      oneOf('joint', id, app.lists.poseJoints.map(j => j.id));
       if (!Number.isFinite(v)) throw new Error(`${id} must be a number (degrees)`);
     }
     app.pushHistory();
@@ -82,14 +84,14 @@ const HANDLERS = {
   },
 
   set_view(app, { view, light, grid }) {
-    if (view !== undefined) oneOf('view', view, VIEW_IDS);
-    if (light !== undefined) oneOf('light', light, LIGHT_IDS);
+    if (view !== undefined) oneOf('view', view, app.lists.views);
+    if (light !== undefined) oneOf('light', light, app.lists.lights);
     app.view({ view, light, grid });
     return { ok: true };
   },
 
   async screenshot(app, { view, size = 768 }) {
-    if (view !== undefined) oneOf('view', view, VIEW_IDS);
+    if (view !== undefined) oneOf('view', view, app.lists.views);
     await app.settled?.();
     return { image: app.screenshot({ view, size: Math.round(Math.max(256, Math.min(1536, +size || 768))) }) };
   },

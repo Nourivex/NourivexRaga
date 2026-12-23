@@ -18,6 +18,9 @@ import { createClothing } from './clothing.js';
 import { createClothRuntime } from './cloth/runtime.js';
 import { createExporter } from './export/exporter.js';
 import { createPoseStudio } from './pose_studio.js';
+import { createAgentCommands } from './agent_commands.js';
+import { createBridge } from './bridge.js';
+import { createStudioPlus } from './studio_plus.js';
 import { SWITCHER_LANGS, getInitialLang, saveLang, translate, getHairLabel, normalizeLang } from './i18n.js';
 
 window.__booted = true;
@@ -320,6 +323,7 @@ loader.load('./base_body.glb', async g => {
   g.scene.visible = true;
   if (!statusEl.classList.contains('error')) setStatus('');
   window.__ready = true;
+  studioPlus.refresh();
 }, xhr => {
   if (xhr.lengthComputable) {
     const pct = Math.round(100 * xhr.loaded / xhr.total);
@@ -1488,4 +1492,110 @@ renderer.setAnimationLoop(() => {
     if (k !== uiKey) { uiKey = k; syncAnimUI(); }
   }
   renderer.render(scene, cam);
+});
+
+// ---- agent control (MCP, web/agent_commands.js + web/bridge.js) and studio tools (web/studio_plus.js) ----
+const VIEW_NAMES = ['front', 'side', 'back', 'face', 'face34', 'faceSide', 'eyes', 'mouth', 'torso', 'torsoSide', 'legs', 'headBack', 'shoulderBack'];
+
+/** Renders the character centred (without the panel offset), cropped to a square of `size` px. */
+function snapshot({ view, size = 768, type = 'image/png' } = {}) {
+  const saved = { p: cam.position.clone(), t: ctl.target.clone() };
+  camAnim = null;
+  if (view) setView(view);
+  cam.clearViewOffset();
+  cam.updateProjectionMatrix();
+  tick(0);
+  renderer.render(scene, cam);
+  const src = renderer.domElement, side = Math.min(src.width, src.height);
+  const out = Object.assign(document.createElement('canvas'), { width: size, height: size });
+  out.getContext('2d').drawImage(src, (src.width - side) / 2, (src.height - side) / 2, side, side, 0, 0, size, size);
+  if (view) { cam.position.copy(saved.p); ctl.target.copy(saved.t); ctl.update(); }
+  updateCameraOffset();
+  renderer.render(scene, cam);
+  return out.toDataURL(type, 0.85).split(',')[1];
+}
+
+/** Waits until hair and garments that are still loading have arrived. */
+async function settled() {
+  for (let i = 0; i < 600 && (hairPending || clothing.state().pending); i++) await new Promise(r => setTimeout(r, 50));
+}
+
+function toBase64(bytes) {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+const app = {
+  ready: () => window.__ready === true,
+  getValues: () => window.__values(),
+  extraState: () => ({ pose: poseStudio.getValues(), animation: animator?.state().clip ?? null }),
+  set: (k, v) => window.__set(k, v),
+  pushHistory: () => pushHistory(captureState()),
+  undo: () => { if (!undoStack.length) throw new Error('nothing to undo'); const prev = undoStack.pop(); redoStack.push(captureState()); return restoreState(prev); },
+  reset: () => resetBtn.onclick(),
+  hairStyles: () => hairManifest?.styles.map(s => s.id) ?? [],
+  clothing,
+  presetIds: () => CHAR_PRESETS.map(p => p.id),
+  applyPreset: id => applyCharPreset(CHAR_PRESETS.find(p => p.id === id)),
+  lists: {
+    posePresets: poseStudio.presets.map(p => p.id),
+    poseJoints: poseStudio.controls.map(c => ({ id: c.id, min: c.min, max: c.max })),
+    views: VIEW_NAMES,
+    lights: Object.keys(LIGHT_PRESETS),
+  },
+  pose({ preset, joints, reset }) {
+    if (animator?.state().clip) animator.stop();
+    if (reset) poseStudio.reset();
+    if (preset) { poseStudio.reset(); poseStudio.applyPreset(preset); }
+    for (const c of poseStudio.controls) if (joints[c.id] !== undefined) poseStudio.set(c.id, Math.max(c.min, Math.min(c.max, joints[c.id])));
+    poseStudio.apply(false);
+    syncPoseSliders();
+    syncAnimUI();
+  },
+  animate({ clip, paused, speed }) {
+    if (!animator) throw new Error('animation is not available');
+    if (speed !== undefined) animator.setSpeed(+speed);
+    if (clip === 'none') animator.stop(); else if (clip) animator.play(clip);
+    if (paused === true) animator.pause(); else if (paused === false) animator.resume();
+    syncAnimUI();
+  },
+  view({ view, light, grid }) {
+    if (view) setView(view);
+    if (light) setLightPreset(light);
+    if (grid !== undefined && grid !== gridHelper.visible) gridBtn.onclick();
+  },
+  screenshot: snapshot,
+  settled,
+  settings: () => exporterRef.settings(),
+  loadSettings: s => exporterRef.applySettings(s),
+  async exportFile({ format, animations, morphs }) {
+    const sex = sexOf(values), stamp = new Date().toISOString().replace(/\D/g, '').slice(0, 14);
+    if (format === 'json') return { name: `raga_${sex}_${stamp}.json`, base64: toBase64(new TextEncoder().encode(JSON.stringify(exporterRef.settings(), null, 1))) };
+    const glb = await exporterRef.exportGlb({ animations: animations ? 'all' : 'none', shape: morphs ? 'morphs' : 'baked' });
+    return { name: `raga_${sex}_${stamp}.glb`, base64: toBase64(new Uint8Array(glb)) };
+  },
+};
+
+const bridge = createBridge({ run: createAgentCommands(app) });
+const studioPlus = createStudioPlus({
+  app, bridge, t, onLangChange, section, ui, uiHeader: document.getElementById('ui-header'), uiTabs: uiTabsEl, uiShell,
+  showToast, applyTab: applyActiveTab, updateCameraOffset, setTab: id => tabBtns[id]?.click(),
+  randomize: async () => {
+    const rnd = span => Math.round((Math.random() * 2 - 1) * span * 100) / 100;
+    const pick = a => a[Math.floor(Math.random() * a.length)];
+    pushHistory(captureState());
+    for (const s of SLIDERS.filter(x => !x.binary)) {
+      // random characters are always adults
+      const v = s.id === 'age' ? Math.round(Math.random() * 60) / 100 : rnd(s.group === 'face' ? 0.55 : 0.4);
+      await window.__set(s.id, v);
+    }
+    await window.__set('sex', pick(['male', 'female']));
+    await window.__set('skin', pick(['#f2d2be', '#e0b496', '#c99a80', '#a97758', '#7d5238', '#4e3121']));
+    await window.__set('eyeColor', pick(['#4a2f19', '#2b1b12', '#5b7f9e', '#4f7a58', '#7c6f64']));
+    const hair = pick(['#1c1714', '#3b2a1e', '#6d3b24', '#b8945a', '#9e9e9e']);
+    await window.__set('hairColor', hair);
+    await window.__set('browColor', hair);
+    if (hairManifest) await setHair(pick(hairManifest.styles).id);
+  },
 });

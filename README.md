@@ -115,6 +115,19 @@ are deterministic). Sex: `__set('sex', 'male'|'female'|1|0)` (`__values().sex`);
 `ArrayBuffer`, `window.__exportSettings()`, `await window.__loadSettings(settings)`, `window.__shareLink()`, `window.__exportStats()`, URL param
 `?character=<base64url JSON | JSON | url.json>`.
 
+## Agent control (MCP)
+
+```sh
+npm run studio        # app + MCP on http://127.0.0.1:8765/ (RAGA_PORT to change)
+```
+
+Open the address, then **Settings** (gear in the icon rail) shows the ready-to-copy HTTP and stdio MCP configuration.
+The open window is what the agent controls; the Settings checkbox disconnects it. Tools: `raga_get_state`,
+`raga_list_options`, `raga_set_body`, `raga_set_appearance`, `raga_set_outfit`, `raga_apply_preset`, `raga_set_pose`,
+`raga_play_animation`, `raga_set_view`, `raga_screenshot`, `raga_export` (writes to `build/exports/`),
+`raga_load_character`, `raga_undo`, `raga_reset`. The server listens on 127.0.0.1 only, requires the token in
+`build/mcp-token`, and checks Host / Origin. No npm packages needed. Child-age characters are always kept dressed.
+
 ## Tests and baking the animations
 
 ```powershell

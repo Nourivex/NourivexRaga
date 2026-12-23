@@ -902,3 +902,58 @@ body.dock-left #panel-toggle-open {
   #cam-bar { top: 54px; bottom: auto; left: 8px; right: 8px; }
   #status { top: 100px; left: 8px; max-width: calc(100% - 16px); }
 }
+
+/* ---- Studio Plus: search, quick actions, saved characters, settings ---- */
+#ui-tools { padding: 9px 11px 0; flex-shrink: 0; }
+#ui-search {
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-sm);
+  background: rgba(0, 0, 0, 0.34);
+  color: var(--text-main);
+  font: inherit;
+  outline: none;
+}
+#ui-search:focus { border-color: var(--accent); }
+.quick-row { display: grid; grid-template-columns: 1fr 1fr 1.6fr; gap: 6px; margin-top: 6px; }
+.quick-row button { margin: 0; font-weight: 600; }
+#ui.searching details.tab-hidden:not([hidden]):not(.search-miss) { display: block !important; }
+#ui .search-miss { display: none !important; }
+.search-empty, .hint { color: var(--text-muted); font-size: 11.5px; margin: 8px 0; }
+.saved-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.saved-list .hint { grid-column: 1 / -1; }
+.saved-item img { width: 100%; display: block; border-radius: var(--radius-sm); }
+.saved-item button { margin-top: 4px; }
+#ui-tabs .rail-settings { margin-top: auto; }
+.rail-settings[data-state="on"] svg { color: var(--accent); }
+#settings {
+  width: min(520px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  padding: 16px 18px 18px;
+  border: 1px solid var(--panel-border-strong);
+  border-radius: var(--radius-lg);
+  background: #0d1112;
+  color: var(--text-main);
+  box-shadow: var(--shadow);
+}
+#settings::backdrop { background: rgba(0, 0, 0, 0.55); }
+#settings h3 { margin: 4px 0 10px; font-size: 13px; }
+#settings h4 { margin: 12px 0 5px; font-size: 11.5px; color: var(--text-muted); }
+#settings section + section { margin-top: 16px; border-top: 1px solid var(--panel-border); padding-top: 12px; }
+#settings pre {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: rgba(0, 0, 0, 0.45);
+  font-size: 10.5px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+#settings ul { margin: 0; padding-left: 16px; color: var(--text-muted); font-size: 11.5px; }
+.mcp-status { display: flex; align-items: center; gap: 7px; font-size: 12px; }
+.mcp-status::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #667976; }
+.mcp-status[data-state="on"]::before { background: var(--accent); }
+.mcp-status[data-state="connecting"]::before { background: #e6b34a; }
