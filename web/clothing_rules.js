@@ -128,3 +128,18 @@ export function filterIndex(fullIndex, zoneAttr, mask) {
   }
   return out.slice(0, n);
 }
+
+/**
+ * A child (age slider below adult) is always dressed: no bra, and something on top and bottom (T-shirt / jeans are
+ * added where missing). Applied to every outfit change (web/clothing.js), so the UI, URL params, saved characters
+ * and the agent API all follow it. Returns ids (rules applied).
+ */
+export function coverMinor(catalog, ids, minor) {
+  if (!minor) return [...ids];
+  let out = ids.filter(id => catalog.items.find(i => i.id === id)?.slot !== 'bra');
+  for (const [slot, fallback] of [['top', 'tshirt'], ['bottom', 'jeans']]) {
+    const covered = out.some(id => { const it = catalog.items.find(i => i.id === id); return (it?.occupies ?? [it?.slot]).includes(slot); });
+    if (!covered) out = wearRules(catalog, out, fallback);
+  }
+  return out;
+}

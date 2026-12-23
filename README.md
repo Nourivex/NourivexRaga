@@ -1,11 +1,25 @@
-# CharacterCreator
+# Nourivex Raga
 
-Realistic, engine-agnostic 3D character generator.
+**3D Character Studio** - realistic, engine-agnostic 3D character generator.
 Blender (headless, MPFB/MakeHuman) builds a rigged base body with morph targets and exports a GLB plus a
 JSON sidecar with per-morph joint offsets. Any engine (Three.js here; Unity/Godot/Unreal later) drives
 sliders, skeleton and skin colour at runtime.
 
-Live viewer: https://dionysus.dk/webxr/charactercreator/
+> **Attribution & Modifications:**
+> - **Original project:** Created by **Kasper Olesen** (`kblood/CharacterCreator`), live viewer at https://dionysus.dk/webxr/charactercreator/.
+> - **Rebranded, modified, and updated by:** **Nourivex** (2026) as **Nourivex Raga** (*3D Character Studio*) - Obsidian & Teal studio theme (`#0d1112` / `#2dd4bf`), vertical icon rail, multi-language support (`EN` / `ID` / `ZH` with `localStorage` migration from `cc_*` to `raga_*`), dockable left/right sidebar, Pose & Rig Studio (6 quick pose presets + 15 direct bone sliders), camera and lighting preset bar, HUD quick toggles (underwear & floor grid), `raga_*` export filenames, and separated bald male/female Blender editing files.
+> - See [docs/CHANGELOG_NOURIVEX.md](docs/CHANGELOG_NOURIVEX.md) for the full list of modifications.
+
+## Documentation
+
+| Guide | Description |
+|---|---|
+| [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | Complete Studio UI guide: tabs, languages, dockable sidebar, Pose & Rig Studio, camera/lighting bar, export, and URL parameters. |
+| [docs/BLENDER_EDITING_GUIDE.md](docs/BLENDER_EDITING_GUIDE.md) | Guide for editing the separated bald `male_ready.blend` and `female_ready.blend` files in Blender 5.2.6 LTS and preparing assets for re-export. |
+| [docs/CHANGELOG_NOURIVEX.md](docs/CHANGELOG_NOURIVEX.md) | Detailed log of Nourivex modifications on top of upstream `kblood/CharacterCreator`. |
+| [docs/STATUS.md](docs/STATUS.md) | Upstream technical status and baseline notes. |
+| [docs/EXPORT.md](docs/EXPORT.md) | glTF 2.0 export format, extras, and engine import notes. |
+| [docs/BLENDER_WORKFLOW.md](docs/BLENDER_WORKFLOW.md) | Upstream headless Blender/MPFB build workflow. |
 
 ## Status vs. scope v1
 
@@ -119,8 +133,9 @@ idle-variation rules and how to add a clip: [docs/ANIMATION_CLIPS.md](docs/ANIMA
 
 Short version (full table in [LICENSE-NOTES.md](LICENSE-NOTES.md)):
 
-The code in this repository is licensed under **GPL-3.0-or-later** ([LICENSE](LICENSE)), Copyright (C) 2026
-Kasper Olesen. It was MIT until 2026-10-03; earlier commits and copies received under MIT stay MIT for those who
+The code in this repository is licensed under **GPL-3.0-or-later** ([LICENSE](LICENSE)), original Copyright (C) 2026
+**Kasper Olesen** (`kblood/CharacterCreator`), with UI, localization, Pose Studio, and Blender workflow modifications
+by **Nourivex** (2026). It was MIT until 2026-10-03; earlier commits and copies received under MIT stay MIT for those who
 received them (details in [LICENSE-NOTES.md](LICENSE-NOTES.md)). Generated files under `output/` are CC0-1.0 as
 listed below. Using the plugin in a game:
 [LICENSE-NOTES.md, "Using the plugin in a game"](LICENSE-NOTES.md#using-the-plugin-in-a-game-gpl-30-or-later)

@@ -17,66 +17,18 @@ import { upgradeSkin, upgradeHair, upgradeCornea, setSkinParams, hairUniforms, c
 import { createClothing } from './clothing.js';
 import { createClothRuntime } from './cloth/runtime.js';
 import { createExporter } from './export/exporter.js';
+import { createPoseStudio } from './pose_studio.js';
+import { SWITCHER_LANGS, getInitialLang, saveLang, translate, getHairLabel, normalizeLang } from './i18n.js';
 
 window.__booted = true;
 const params = new URLSearchParams(location.search);
 
-// ---- i18n (da default, en via ?lang=en) ----
-const I18N = {
-  da: {
-    sex: 'Køn', sexMale: 'Mand', sexFemale: 'Kvinde',
-    secBreast: 'Bryster', breastSize: 'Størrelse', breastFirmness: 'Fasthed (løft)', breastHeight: 'Placering (lav ↔ høj)',
-    breastSpacing: 'Afstand', breastProjection: 'Form (rund ↔ spids)', breastPhysics: 'Brystfysik',
-    age: 'Alder (barn ↔ gammel)', height: 'Højde', weight: 'Vægt',
-    muscle: 'Muskler', proportions: 'Proportioner', skin: 'Hudfarve', reset: 'Nulstil',
-    hair: 'Frisure', hairNone: 'Skaldet', hairColor: 'Hårfarve', browColor: 'Øjenbrynsfarve', eyeColor: 'Øjenfarve',
-    loading: 'Indlæser model…', glbError: 'Kunne ikke indlæse modellen (base_body.glb).',
-    hairError: 'Kunne ikke indlæse frisuren', hairLoading: 'Indlæser frisure…',
-    noBody: 'Modellen indeholder ingen skinned mesh.', missingMorphs: 'Manglende morphs:',
-    anim: 'Animation', animNone: 'Ingen', clip_idle: 'Hvile', clip_walk: 'Gang', clip_run: 'Løb',
-    clip_idle_look: 'Hvile: kigger rundt', clip_idle_breathe: 'Hvile: dybe vejrtrækninger', clip_idle_fidget: 'Hvile: små bevægelser',
-    clip_walk_back: 'Gang baglæns', clip_strafe_left: 'Sidelæns til venstre', clip_strafe_right: 'Sidelæns til højre',
-    clip_jump: 'Hop', clip_fall: 'Fald (i luften)', clip_land: 'Landing', jumpNow: 'Hop!', idleVary: 'Variation i hvile',
-    play: 'Afspil', pause: 'Pause', speed: 'Hastighed', animError: 'Animation slået fra:',
-    secBody: 'Krop', secFace: 'Ansigt', secEyes: 'Øjne', secLooks: 'Farver og hår', secAnim: 'Animation',
-    noseWidth: 'Næsebredde', noseLength: 'Næselængde', noseHeight: 'Næsehøjde', jawWidth: 'Kæbebredde',
-    chin: 'Hage', cheekbones: 'Kindben', eyeSize: 'Øjenstørrelse', eyeSpacing: 'Øjenafstand', eyeTilt: 'Øjenhældning',
-    lips: 'Læber', mouthWidth: 'Mundbredde', earSize: 'Ørestørrelse', forehead: 'Pandehøjde',
-    blink: 'Blink', look: 'Blik', lookOff: 'Lige frem', lookCamera: 'Følg kameraet', lookMouse: 'Følg musen',
-    hairCollide: 'Hår undgår skuldrene',
-    secClothes: 'Tøj', clothNone: 'Intet', clothPrimary: 'Farve', clothSecondary: 'Detalje',
-    clothLoading: 'Indlæser tøj…', clothError: 'Kunne ikke indlæse tøjet',
-    cloth: 'Stoffysik', wind: 'Vind',
-  },
-  en: {
-    sex: 'Sex', sexMale: 'Male', sexFemale: 'Female',
-    secBreast: 'Chest', breastSize: 'Size', breastFirmness: 'Firmness (lift)', breastHeight: 'Position (low ↔ high)',
-    breastSpacing: 'Spacing', breastProjection: 'Shape (round ↔ pointed)', breastPhysics: 'Breast physics',
-    age: 'Age (child ↔ old)', height: 'Height', weight: 'Weight',
-    muscle: 'Muscle', proportions: 'Proportions', skin: 'Skin colour', reset: 'Reset',
-    hair: 'Hair style', hairNone: 'Bald', hairColor: 'Hair colour', browColor: 'Eyebrow colour', eyeColor: 'Eye colour',
-    loading: 'Loading model…', glbError: 'Could not load the model (base_body.glb).',
-    hairError: 'Could not load the hair style', hairLoading: 'Loading hair…',
-    noBody: 'The model contains no skinned mesh.', missingMorphs: 'Missing morphs:',
-    anim: 'Animation', animNone: 'None', clip_idle: 'Idle', clip_walk: 'Walk', clip_run: 'Run',
-    clip_idle_look: 'Idle: look around', clip_idle_breathe: 'Idle: deep breaths', clip_idle_fidget: 'Idle: fidget',
-    clip_walk_back: 'Walk backward', clip_strafe_left: 'Strafe left', clip_strafe_right: 'Strafe right',
-    clip_jump: 'Jump', clip_fall: 'Fall (airborne)', clip_land: 'Land', jumpNow: 'Jump!', idleVary: 'Idle variation',
-    play: 'Play', pause: 'Pause', speed: 'Speed', animError: 'Animation disabled:',
-    secBody: 'Body', secFace: 'Face', secEyes: 'Eyes', secLooks: 'Colours and hair', secAnim: 'Animation',
-    noseWidth: 'Nose width', noseLength: 'Nose length', noseHeight: 'Nose height', jawWidth: 'Jaw width',
-    chin: 'Chin', cheekbones: 'Cheekbones', eyeSize: 'Eye size', eyeSpacing: 'Eye spacing', eyeTilt: 'Eye tilt',
-    lips: 'Lips', mouthWidth: 'Mouth width', earSize: 'Ear size', forehead: 'Forehead height',
-    blink: 'Blink', look: 'Gaze', lookOff: 'Straight ahead', lookCamera: 'Follow the camera', lookMouse: 'Follow the mouse',
-    hairCollide: 'Hair avoids the shoulders',
-    secClothes: 'Clothes', clothNone: 'None', clothPrimary: 'Colour', clothSecondary: 'Detail',
-    clothLoading: 'Loading clothes…', clothError: 'Could not load the clothes',
-    cloth: 'Cloth physics', wind: 'Wind',
-  },
-};
-const lang = I18N[params.get('lang')] ? params.get('lang') : 'da';
+// ---- i18n (en default, saved in localStorage; ?lang= takes precedence) ----
+let lang = getInitialLang(params);
 document.documentElement.lang = lang;
-const t = k => I18N[lang][k] ?? I18N.da[k] ?? k;
+const t = k => translate(lang, k);
+const i18nHooks = [];
+const onLangChange = fn => i18nHooks.push(fn);
 
 const statusEl = document.getElementById('status');
 function setStatus(msg, isError = false) {
@@ -103,7 +55,28 @@ const scene = new THREE.Scene(); scene.background = new THREE.Color(0x2a2d34);
 }
 const cam = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.05, 50); cam.position.set(0, 1.1, 4);
 const ctl = new OrbitControls(cam, renderer.domElement); ctl.target.set(0, 0.9, 0);
-scene.add(new THREE.HemisphereLight(0xffffff, 0x444455, 0.9));
+let lastManualCamAt = -1e9;
+let camAnim = null;
+ctl.addEventListener('start', () => { lastManualCamAt = performance.now(); camAnim = null; });
+function updateCameraOffset() {
+  const shell = document.getElementById('ui-shell');
+  const isMobile = innerWidth <= 720;
+  const open = shell && !shell.classList.contains('collapsed');
+  if (!open || isMobile) {
+    cam.clearViewOffset();
+    document.documentElement.style.setProperty('--viewport-cx', '50%');
+  } else {
+    const panelW = shell.getBoundingClientRect().width + 12;
+    const isLeft = document.body.classList.contains('dock-left');
+    const shift = isLeft ? -panelW / 2 : panelW / 2;
+    cam.setViewOffset(innerWidth, innerHeight, shift, 0, innerWidth, innerHeight);
+    document.documentElement.style.setProperty('--viewport-cx', `${Math.round(innerWidth / 2 - shift)}px`);
+  }
+  cam.aspect = innerWidth / innerHeight;
+  cam.updateProjectionMatrix();
+}
+const hemi = new THREE.HemisphereLight(0xffffff, 0x444455, 0.9);
+scene.add(hemi);
 const key = new THREE.DirectionalLight(0xfff4e8, 2.2); key.position.set(2, 3.2, 3);
 key.castShadow = true;
 key.shadow.mapSize.set(1024, 1024);
@@ -111,9 +84,29 @@ Object.assign(key.shadow.camera, { left: -1.2, right: 1.2, top: 2.6, bottom: -0.
 key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02; key.shadow.radius = 4;
 scene.add(key);
 const rim = new THREE.DirectionalLight(0xdde6ff, 0.8); rim.position.set(-2.5, 2.5, -2.5); scene.add(rim);
-scene.add(new THREE.GridHelper(4, 16, 0x555555, 0x333333));
+const gridHelper = new THREE.GridHelper(4, 16, 0x555555, 0x333333);
+scene.add(gridHelper);
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.ShadowMaterial({ opacity: 0.28 }));
 ground.rotation.x = -Math.PI / 2; ground.position.y = 0.001; ground.receiveShadow = true; scene.add(ground);
+
+const LIGHT_PRESETS = {
+  studio: { bg: 0x22252c, hemi: [0xffffff, 0x444455, 0.9], key: [0xfff4e8, 2.2], rim: [0xdde6ff, 0.8], env: 0.55 },
+  warm:   { bg: 0x26211e, hemi: [0xffe7cf, 0x4a3b32, 0.9], key: [0xffd8b0, 2.4], rim: [0xffb784, 0.75], env: 0.5 },
+  cool:   { bg: 0x1b2029, hemi: [0xdce9ff, 0x2f3a4d, 0.9], key: [0xe6f0ff, 2.1], rim: [0x7eb6ff, 1.1], env: 0.55 },
+};
+let activeLightPreset = 'studio';
+const lightBtns = {};
+function setLightPreset(id) {
+  const p = LIGHT_PRESETS[id];
+  if (!p) return;
+  activeLightPreset = id;
+  scene.background.setHex(p.bg);
+  hemi.color.setHex(p.hemi[0]); hemi.groundColor.setHex(p.hemi[1]); hemi.intensity = p.hemi[2];
+  key.color.setHex(p.key[0]); key.intensity = p.key[1];
+  rim.color.setHex(p.rim[0]); rim.intensity = p.rim[1];
+  scene.environmentIntensity = p.env;
+  for (const [k, b] of Object.entries(lightBtns)) b.classList.toggle('active', k === id);
+}
 
 // ---- state ----
 // Default tints == DEFAULTS in blender/build_base.py (also stored as glTF material extras tint.default).
@@ -167,6 +160,7 @@ function update() {
     if (cloth.enabled !== values.cloth) cloth.setEnabled(values.cloth);
     cloth.setWind(values.wind);
   }
+  syncClothControlsUI();
 }
 
 // Material upgrades (web/materials.js): skin SSS/pores/areola, hair gradient/hairline/collision, cornea
@@ -240,16 +234,43 @@ const collidersReady = fetch('./body_colliders.json')
   .catch(() => null);
 
 const loader = new GLTFLoader();
+function updateRangeFill(r, defVal = 0) {
+  const min = +r.min, max = +r.max, val = +r.value, span = max - min || 1;
+  const pDef = ((defVal - min) / span) * 100;
+  const pVal = ((val - min) / span) * 100;
+  r.style.setProperty('--fill-start', `${Math.min(pDef, pVal)}%`);
+  r.style.setProperty('--fill-end', `${Math.max(pDef, pVal)}%`);
+}
+function isMinor() {
+  return (values.age ?? 0) < -0.15;
+}
+let wasMinor = false;
+function enforceMinorRules() {
+  const minor = isMinor();
+  if (minor && !wasMinor && body && clothing.catalog) {
+    // clothing.js applies the dressed-child rule (coverMinor) to every outfit change
+    clothing.setOutfit(clothing.worn());
+  }
+  wasMinor = minor;
+  if (typeof uwBtn !== 'undefined') uwBtn.hidden = minor;
+  clothing.syncUI?.();
+}
+
 const clothing = createClothing({
-  loader, lang, t, setStatus,
+  loader, getLang: () => lang, t, setStatus,
   getBody: () => body,
   addPart: m => { if (!parts.includes(m)) parts.push(m); },
   getSex: () => sexOf(values),                     // default underwear per sex (briefs / bra + briefs)
+  isMinor,
   underwear: params.get('underwear') !== '0',     // ?underwear=0: no default underwear
   onChange: () => { update(); cloth?.reset(); },   // outfit changed: every garment restarts from its skinned pose
 });
+let exporterRef = null;
+const poseStudio = createPoseStudio(() => body);
 setStatus(t('loading'));
 loader.load('./base_body.glb', async g => {
+  // Hide raw GLB mesh until morph targets are reset to neutral so no deformed frame flashes
+  g.scene.visible = false;
   scene.add(g.scene);
   const meshes = characterMeshes(g.scene);
   body = meshes.find(m => m.name === 'Body') ?? null;
@@ -269,13 +290,16 @@ loader.load('./base_body.glb', async g => {
   // glTF export + settings save / load / share (web/export/exporter.js, docs/EXPORT.md); created before the clothing
   // hides body zones (it keeps the full body index for its 'keep hidden skin' option)
   const exporter = createExporter({
-    lang, ui, before: resetBtn, setStatus, getBody: () => body, getParts: () => parts, values, bodyValues,
+    getLang: () => lang, t, ui, before: null, setStatus, getBody: () => body, getParts: () => parts, values, bodyValues,
     getHumanoid: () => humanoid, getAnimator: () => animator, clothing, getHairManifest: () => hairManifest,
     set: (k, v) => window.__set(k, v),
+    onSectionCreated: () => applyActiveTab(),
   });
+  exporterRef = exporter;
   update();                                   // first applySkeleton at rest
   initEyeRig();                               // head rest rotation for the gaze frame (before any clip plays)
   initBreastRig();                            // chest rest rotation for the breast physics frame
+  poseStudio.snapshotRest();                  // rest rotations for manual rig pose sliders
   try {
     initAnimation();                          // createHumanoid snapshots the rest rotations
   } catch (e) {                               // a rig the animator cannot use must not break the sliders
@@ -292,9 +316,15 @@ loader.load('./base_body.glb', async g => {
   buildClothUI();
   // ?character=<base64url JSON | JSON | .json URL>: restore a saved / shared character (web/export/util.js)
   if (params.has('character')) await exporter.restoreFromUrl(params.get('character'));
+  updateCameraOffset();
+  g.scene.visible = true;
+  if (!statusEl.classList.contains('error')) setStatus('');
   window.__ready = true;
 }, xhr => {
-  if (xhr.lengthComputable) setStatus(`${t('loading')} ${Math.round(100 * xhr.loaded / xhr.total)}%`);
+  if (xhr.lengthComputable) {
+    const pct = Math.round(100 * xhr.loaded / xhr.total);
+    setStatus(pct >= 100 ? t('preparingChar') : `${t('loading')} ${pct}%`);
+  }
 }, err => {
   console.error('[viewer] GLB load failed', err);
   setStatus(`${t('glbError')}\n${err?.message || err?.target?.statusText || ''}`.trim(), true);
@@ -336,10 +366,22 @@ async function loadHair(id) {
   return ms;
 }
 
+const hairStyleBtns = {};
+let hairColorEls = [];
+let hairCollideLabelEl = null;
+function syncHairControlsUI() {
+  const isBald = !values.hair;
+  for (const [k, b] of Object.entries(hairStyleBtns)) {
+    b.classList.toggle('active', (values.hair ?? '') === k);
+  }
+  for (const el of hairColorEls) if (el) el.hidden = isBald;
+  if (hairCollideLabelEl) hairCollideLabelEl.hidden = isBald;
+}
 function setHair(id) {
   id = id || null;
   values.hair = id;
   inputs.hair?.show(id ?? '');
+  syncHairControlsUI();
   const token = ++hairToken;
   if (!id || !hairManifest || !body) { showHair(null); hairPending = null; return Promise.resolve(); }
   if (!hairCache.has(id)) setStatus(t('hairLoading'));
@@ -359,17 +401,18 @@ function setHair(id) {
 async function initHair() {
   hairManifest = await hairReady;
   if (!hairManifest?.styles?.length) { hairUI.forEach(el => { el.hidden = true; }); return; }
-  for (const s of hairManifest.styles) hairSel.append(new Option(s.label?.[lang] ?? s.label?.da ?? s.id, s.id));
+  for (const s of hairManifest.styles) hairSel.append(new Option(getHairLabel(s, lang), s.id));
+  if (typeof buildHairGrid === 'function') buildHairGrid(hairManifest.styles);
   const want = params.has('hair') ? params.get('hair') : hairManifest.default;
   await setHair(want && want !== 'none' ? want : null);
 }
 
 // ---- camera presets (?view=face|side|front|back and window.__view) ----
-function setView(name) {
+function getViewCoords(name) {
   const hb = body?.skeleton?.bones.find(b => b.name === 'head');
   const head = hb ? hb.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(0, 1.55, 0);
   const faceY = head.y + 0.06;
-  const V = {
+  return {
     front: [[0, 1.1, 4], [0, 0.9, 0]],
     side: [[4, 1.1, 0], [0, 0.9, 0]],
     back: [[0, 1.1, -4], [0, 0.9, 0]],
@@ -384,79 +427,387 @@ function setView(name) {
     headBack: [[head.x - 0.35, faceY + 0.15, head.z - 0.7], [head.x, faceY - 0.05, head.z]],
     shoulderBack: [[head.x - 0.75, head.y - 0.05, head.z - 0.9], [head.x, head.y - 0.3, head.z]],
   }[name];
+}
+function setView(name, smoothMs = 0) {
+  const V = getViewCoords(name);
   if (!V) return false;
-  cam.position.set(...V[0]); ctl.target.set(...V[1]); ctl.update();
+  if (smoothMs > 0) {
+    camAnim = {
+      start: performance.now(), dur: smoothMs,
+      fromPos: cam.position.clone(), toPos: new THREE.Vector3(...V[0]),
+      fromTgt: ctl.target.clone(), toTgt: new THREE.Vector3(...V[1]),
+    };
+  } else {
+    camAnim = null;
+    cam.position.set(...V[0]); ctl.target.set(...V[1]); ctl.update();
+  }
   return true;
 }
 window.__view = setView;
 // Test hook: free camera for close-ups, __camTo([x, y, z], [tx, ty, tz]).
 window.__camTo = (p, tg) => { cam.position.set(...p); ctl.target.set(...tg); ctl.update(); };
 
-// ---- UI ----
+// ---- UI Shell, Tabs, Language Switcher, Camera Bar ----
+const uiShell = document.getElementById('ui-shell');
+const uiHeaderTitle = document.getElementById('ui-title');
+const langSwitchEl = document.getElementById('lang-switch');
+const panelDockBtn = document.getElementById('panel-dock-toggle');
+const panelCloseBtn = document.getElementById('panel-toggle-close');
+const panelOpenBtn = document.getElementById('panel-toggle-open');
+const uiTabsEl = document.getElementById('ui-tabs');
 const ui = document.getElementById('ui');
+const uiFooter = document.getElementById('ui-footer');
+const camBar = document.getElementById('cam-bar');
+
 const inputs = {};
-function section(key, open = true) {
+let activeTab = 'body';
+
+const TABS = [
+  { id: 'body', key: 'tabBody', icon: '<circle cx="12" cy="5" r="2.2"/><path d="M12 8v6M8 10h8M10 14l-1.5 6M14 14l1.5 6"/>' },
+  { id: 'face', key: 'tabFace', icon: '<circle cx="12" cy="12" r="8"/><path d="M9 10h.01M15 10h.01M9.5 15c1.5 1.2 3.5 1.2 5 0"/>' },
+  { id: 'style', key: 'tabStyle', icon: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16c-2-2-2-6 0-8s2-6 0-8Z"/>' },
+  { id: 'outfit', key: 'tabOutfit', icon: '<path d="M8 5l4 2 4-2 4 3-2 4-2-1v9H8v-9l-2 1-2-4 4-3Z"/>' },
+  { id: 'pose', key: 'tabPose', icon: '<circle cx="12" cy="4.5" r="2"/><path d="M5 10l7-1 7 1M12 9v5M12 14l-4 6M12 14l4 6"/>' },
+  { id: 'export', key: 'tabExport', icon: '<path d="M12 4v11M8 11l4 4 4-4M5 19h14"/>' },
+];
+const tabBtns = {};
+
+function applyActiveTab() {
+  for (const [id, b] of Object.entries(tabBtns)) {
+    const on = id === activeTab;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  }
+  for (const d of ui.querySelectorAll('details[data-section]')) {
+    const tab = d.dataset.tab || 'body';
+    d.classList.toggle('tab-hidden', tab !== activeTab);
+  }
+}
+
+for (const tb of TABS) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.setAttribute('role', 'tab');
+  b.dataset.tabBtn = tb.id;
+  b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${tb.icon}</svg><span class="tab-label"></span>`;
+  const lbl = b.querySelector('.tab-label');
+  lbl.textContent = t(tb.key);
+  b.title = t(tb.key);
+  b.onclick = () => {
+    const prevTab = activeTab;
+    activeTab = tb.id;
+    syncSexUI();
+applyActiveTab();
+    // Auto-zoom to Face or back to full Body smoothly (unless the user just adjusted camera manually)
+    if (body && prevTab !== tb.id && performance.now() - lastManualCamAt > 5000) {
+      if (tb.id === 'face') setView('face', 400);
+      else if (tb.id === 'body') setView('front', 400);
+    }
+  };
+  tabBtns[tb.id] = b;
+  uiTabsEl.append(b);
+  onLangChange(() => { lbl.textContent = t(tb.key); b.title = t(tb.key); });
+}
+
+// Language switcher (EN | ID | ZH)
+const langBtns = {};
+function syncLangUI() {
+  for (const [code, b] of Object.entries(langBtns)) {
+    const on = code === lang;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+}
+function setLanguage(code) {
+  const valid = normalizeLang(code);
+  if (!valid) return;
+  lang = valid;
+  saveLang(lang);
+  document.documentElement.lang = lang;
+  syncLangUI();
+  for (const fn of i18nHooks) fn();
+  clothing.refreshLabels?.();
+  exporterRef?.refreshLabels?.();
+  syncAnimUI();
+}
+for (const opt of SWITCHER_LANGS) {
+  const b = Object.assign(document.createElement('button'), { type: 'button', textContent: opt.label, title: opt.name });
+  b.dataset.lang = opt.code;
+  b.onclick = () => setLanguage(opt.code);
+  langBtns[opt.code] = b;
+  langSwitchEl.append(b);
+}
+syncLangUI();
+const DOCK_KEY = 'raga_dock';
+const LEGACY_DOCK_KEY = 'cc_dock';
+let dockSide = 'right';
+try {
+  const savedDock = localStorage.getItem(DOCK_KEY);
+  if (savedDock === 'left' || savedDock === 'right') {
+    dockSide = savedDock;
+  } else {
+    const legacyDock = localStorage.getItem(LEGACY_DOCK_KEY);
+    if (legacyDock === 'left' || legacyDock === 'right') {
+      // Migrate old key to new key while preserving the legacy entry
+      dockSide = legacyDock;
+      localStorage.setItem(DOCK_KEY, legacyDock);
+    }
+  }
+} catch {}
+function applyDockSide(side) {
+  dockSide = side === 'left' ? 'left' : 'right';
+  document.body.classList.toggle('dock-left', dockSide === 'left');
+  try { localStorage.setItem(DOCK_KEY, dockSide); } catch {}
+  const tip = t(dockSide === 'left' ? 'dockRight' : 'dockLeft');
+  panelDockBtn.title = tip;
+  panelDockBtn.setAttribute('aria-label', tip);
+  updateCameraOffset();
+}
+applyDockSide(dockSide);
+panelDockBtn.onclick = () => applyDockSide(dockSide === 'left' ? 'right' : 'left');
+
+onLangChange(() => {
+  uiHeaderTitle.textContent = t('appShortTitle');
+  langSwitchEl.setAttribute('aria-label', t('langLabel'));
+  const tip = t(dockSide === 'left' ? 'dockRight' : 'dockLeft');
+  panelDockBtn.title = tip;
+  panelDockBtn.setAttribute('aria-label', tip);
+  panelCloseBtn.title = t('panelHide');
+  panelCloseBtn.setAttribute('aria-label', t('panelHide'));
+  panelOpenBtn.textContent = `☰ ${t('panelShow')}`;
+});
+panelOpenBtn.textContent = `☰ ${t('panelShow')}`;
+panelCloseBtn.onclick = () => { uiShell.classList.add('collapsed'); panelOpenBtn.hidden = false; updateCameraOffset(); };
+panelOpenBtn.onclick = () => { uiShell.classList.remove('collapsed'); panelOpenBtn.hidden = true; updateCameraOffset(); };
+
+// Top-left Studio HUD quick actions
+const hudTitle = document.getElementById('hud-title');
+const hudTagline = document.getElementById('hud-tagline');
+const hudActions = document.getElementById('hud-actions');
+let hudUnderwearOn = params.get('underwear') !== '0';
+const uwBtn = Object.assign(document.createElement('button'), { type: 'button', textContent: t('toggleUnderwear') });
+uwBtn.classList.toggle('active', hudUnderwearOn);
+uwBtn.onclick = () => {
+  hudUnderwearOn = !hudUnderwearOn;
+  uwBtn.classList.toggle('active', hudUnderwearOn);
+  clothing.setUnderwear(hudUnderwearOn);
+};
+const gridBtn = document.createElement('button');
+gridBtn.type = 'button';
+gridBtn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg><span></span>`;
+const gridTxt = gridBtn.querySelector('span');
+gridTxt.textContent = t('showGrid');
+gridBtn.classList.add('active');
+gridBtn.setAttribute('aria-pressed', 'true');
+gridBtn.onclick = () => {
+  gridHelper.visible = !gridHelper.visible;
+  gridBtn.classList.toggle('active', gridHelper.visible);
+  gridBtn.setAttribute('aria-pressed', gridHelper.visible ? 'true' : 'false');
+};
+hudActions.append(uwBtn, gridBtn);
+onLangChange(() => {
+  hudTitle.textContent = t('appTitle');
+  hudTagline.textContent = t('appTagline');
+  uwBtn.textContent = t('toggleUnderwear');
+  gridTxt.textContent = t('showGrid');
+});
+
+// Floating camera preset & lighting bar (clearly grouped)
+const camGroupEl = Object.assign(document.createElement('div'), { className: 'bar-group' });
+const camGroupLbl = Object.assign(document.createElement('span'), { className: 'bar-group-label', textContent: t('camGroup') });
+camGroupEl.append(camGroupLbl);
+const CAM_PRESETS = [
+  { id: 'front', key: 'camFront' },
+  { id: 'face34', key: 'camFace34' },
+  { id: 'side', key: 'camSide' },
+  { id: 'back', key: 'camBack' },
+  { sep: true },
+  { id: 'face', key: 'camFace' },
+  { id: 'torso', key: 'camTorso' },
+  { id: 'legs', key: 'camLegs' },
+  { sep: true },
+  { id: 'reset', key: 'camReset' },
+];
+const camBtns = {};
+for (const cp of CAM_PRESETS) {
+  if (cp.sep) {
+    const s = document.createElement('span');
+    s.className = 'cam-sep';
+    camGroupEl.append(s);
+    continue;
+  }
+  const b = Object.assign(document.createElement('button'), { type: 'button', textContent: t(cp.key) });
+  b.dataset.cam = cp.id;
+  b.onclick = () => {
+    setView(cp.id === 'reset' ? 'front' : cp.id, 350);
+    for (const [k, btn] of Object.entries(camBtns)) btn.classList.toggle('active', k === cp.id && cp.id !== 'reset');
+  };
+  camBtns[cp.id] = b;
+  camGroupEl.append(b);
+  onLangChange(() => { b.textContent = t(cp.key); });
+}
+const barSep = Object.assign(document.createElement('span'), { className: 'cam-sep' });
+const lightGroupEl = Object.assign(document.createElement('div'), { className: 'bar-group' });
+const lightGroupLbl = Object.assign(document.createElement('span'), { className: 'bar-group-label', textContent: t('lightGroup') });
+lightGroupEl.append(lightGroupLbl);
+for (const [id, key] of [['studio', 'lightStudio'], ['warm', 'lightWarm'], ['cool', 'lightCool']]) {
+  const b = Object.assign(document.createElement('button'), { type: 'button', textContent: t(key) });
+  b.dataset.light = id;
+  b.classList.toggle('active', id === activeLightPreset);
+  b.onclick = () => setLightPreset(id);
+  lightBtns[id] = b;
+  lightGroupEl.append(b);
+  onLangChange(() => { b.textContent = t(key); });
+}
+camBar.append(camGroupEl, barSep, lightGroupEl);
+onLangChange(() => {
+  camGroupLbl.textContent = t('camGroup');
+  lightGroupLbl.textContent = t('lightGroup');
+});
+
+function section(key, tab = 'body', open = true) {
   const d = Object.assign(document.createElement('details'), { open });
   d.dataset.section = key;
-  d.append(Object.assign(document.createElement('summary'), { textContent: t(key) }));
+  d.dataset.tab = tab;
+  const sum = Object.assign(document.createElement('summary'), { textContent: t(key) });
+  d.append(sum);
   ui.append(d);
+  onLangChange(() => { sum.textContent = t(key); });
   return d;
 }
 function slider(parent, s) {
+  const def = DEFAULT_BODY[s.id] ?? 0;
   const l = document.createElement('label');
-  l.textContent = t(s.id) === s.id ? s.label : t(s.id);
-  const v = Object.assign(document.createElement('span'), { className: 'v', textContent: '0.00' });
-  l.append(v);
+  const txt = Object.assign(document.createElement('span'), { className: 'label-text', textContent: t(s.id) === s.id ? s.label : t(s.id) });
+  const v = Object.assign(document.createElement('input'), {
+    type: 'number', className: 'v-in', min: -1, max: 1, step: 0.01,
+    value: (+(values[s.id] ?? 0)).toFixed(2),
+  });
+  l.append(txt, v);
+  const wrap = Object.assign(document.createElement('div'), { className: 'slider-wrap bipolar' });
   const r = Object.assign(document.createElement('input'), { type: 'range', min: -1, max: 1, step: 0.01, value: values[s.id] ?? 0 });
-  v.textContent = (+r.value).toFixed(2);
-  r.setAttribute('aria-label', l.firstChild.textContent);
+  updateRangeFill(r, def);
+  r.title = t('resetSlider');
+  r.setAttribute('aria-label', txt.textContent);
+  v.setAttribute('aria-label', `${txt.textContent} value`);
   r.dataset.slider = s.id;
-  r.oninput = () => { values[s.id] = +r.value; v.textContent = (+r.value).toFixed(2); update(); };
-  inputs[s.id] = { input: r, show: x => { r.value = x; v.textContent = (+x).toFixed(2); } };
-  parent.append(l, r);
+  const setVal = raw => {
+    const num = Math.max(-1, Math.min(1, Number.isFinite(+raw) ? +raw : def));
+    values[s.id] = num; r.value = num; v.value = num.toFixed(2);
+    updateRangeFill(r, def);
+    update();
+  };
+  const resetOne = () => setVal(def);
+  r.oninput = () => setVal(r.value);
+  v.onchange = () => setVal(v.value);
+  v.onkeydown = e => { if (e.key === 'Enter') { setVal(v.value); v.blur(); } };
+  r.ondblclick = resetOne;
+  txt.ondblclick = resetOne;
+  wrap.append(r);
+  inputs[s.id] = { input: r, show: x => { const num = +x; r.value = num; v.value = num.toFixed(2); updateRangeFill(r, def); } };
+  parent.append(l, wrap);
+  onLangChange(() => {
+    const labelStr = t(s.id) === s.id ? s.label : t(s.id);
+    txt.textContent = labelStr;
+    r.setAttribute('aria-label', labelStr);
+    v.setAttribute('aria-label', `${labelStr} value`);
+    r.title = t('resetSlider');
+  });
 }
 // Sex: a two-way switch (radio buttons styled as a segmented control), not a slider. values.gender = +1 / -1.
 function sexSwitch(parent) {
   const fs = Object.assign(document.createElement('fieldset'), { className: 'seg' });
   fs.dataset.control = 'sex';
-  fs.append(Object.assign(document.createElement('legend'), { textContent: t('sex') }));
+  const legend = Object.assign(document.createElement('legend'), { textContent: t('sex') });
+  fs.append(legend);
   const radios = {};
+  const labelTexts = {};
   for (const sx of ['male', 'female']) {
     const l = document.createElement('label');
     const r = Object.assign(document.createElement('input'), { type: 'radio', name: 'sex', value: sx, checked: sexOf(values) === sx });
     r.onchange = () => { if (r.checked) { values.gender = SEXES[sx]; update(); clothing.setSex(sx); } };
-    l.append(r, document.createTextNode(` ${t(sx === 'male' ? 'sexMale' : 'sexFemale')}`));
+    const tn = document.createTextNode(` ${t(sx === 'male' ? 'sexMale' : 'sexFemale')}`);
+    l.append(r, tn);
     radios[sx] = r;
+    labelTexts[sx] = tn;
     fs.append(l);
   }
   const show = x => { const sx = sexOf({ gender: x }); for (const k in radios) radios[k].checked = k === sx; };
   inputs.gender = { input: fs, show };
   inputs.sex = { input: fs, show: sx => show(genderOfSex(sx) ?? 1) };
   parent.append(fs);
+  onLangChange(() => {
+    legend.textContent = t('sex');
+    labelTexts.male.nodeValue = ` ${t('sexMale')}`;
+    labelTexts.female.nodeValue = ` ${t('sexFemale')}`;
+  });
 }
 function checkbox(parent, id) {
   const l = Object.assign(document.createElement('label'), { className: 'check' });
   const c = Object.assign(document.createElement('input'), { type: 'checkbox', checked: !!values[id] });
   c.onchange = () => { values[id] = c.checked; update(); };
-  l.append(c, document.createTextNode(` ${t(id)}`));
+  const tn = document.createTextNode(` ${t(id)}`);
+  l.append(c, tn);
   inputs[id] = { input: c, show: x => { c.checked = !!x; } };
   parent.append(l);
+  onLangChange(() => { tn.nodeValue = ` ${t(id)}`; });
 }
-const secBody = section('secBody');
+const CHAR_PRESETS = [
+  { id: 'male', key: 'cpMale', sex: 'male', body: { age: 0, height: 0, weight: 0, muscle: 0, proportions: 0 }, hair: 'short02', hairColor: '#3b2a1e', outfit: null },
+  { id: 'female', key: 'cpFemale', sex: 'female', body: { age: 0, height: -0.05, weight: 0, muscle: 0, proportions: 0.1, breastSize: 0, breastFirmness: 0.2 }, hair: 'bob02', hairColor: '#3b2a1e', outfit: null },
+  { id: 'athletic', key: 'cpAthletic', sex: 'male', body: { age: 0.05, height: 0.3, weight: -0.1, muscle: 0.75, proportions: 0.2 }, hair: 'short04', hairColor: '#2a1f18', outfit: ['tshirt', 'shorts', 'shoes'] },
+  { id: 'slim', key: 'cpSlim', sex: 'female', body: { age: 0, height: 0.15, weight: -0.35, muscle: 0.1, proportions: 0.25, breastSize: -0.1, breastFirmness: 0.35 }, hair: 'long01', hairColor: '#4b3322', outfit: ['dress', 'shoes'] },
+  { id: 'heavy', key: 'cpHeavy', sex: 'male', body: { age: 0.15, height: -0.05, weight: 0.7, muscle: -0.1, proportions: 0 }, hair: 'short02', hairColor: '#3b2a1e', outfit: ['hoodie', 'jeans', 'shoes'] },
+  { id: 'elder', key: 'cpElder', sex: 'female', body: { age: 0.85, height: -0.1, weight: 0.15, muscle: -0.25, proportions: 0 }, hair: 'bob01', hairColor: '#9e9e9e', outfit: ['shirt', 'jeans', 'shoes'] },
+];
+const secCharPresets = section('secCharPresets', 'body', true);
+const charPresetGrid = Object.assign(document.createElement('div'), { className: 'preset-grid' });
+const charPresetBtns = {};
+async function applyCharPreset(p) {
+  if (!p) return;
+  if (typeof pushHistory === 'function') pushHistory(captureState());
+  values.gender = SEXES[p.sex];
+  for (const s of SLIDERS.filter(x => x.group === 'body' || x.group === 'breast')) {
+    if (s.binary) continue;
+    const v = p.body[s.id] ?? 0;
+    values[s.id] = v;
+    inputs[s.id]?.show(v);
+  }
+  if (p.hairColor) { values.hairColor = p.hairColor; values.browColor = p.hairColor; inputs.hairColor?.show(p.hairColor); inputs.browColor?.show(p.hairColor); }
+  update();
+  if (p.hair && hairManifest) await setHair(p.hair);
+  if (clothing.catalog) {
+    if (p.outfit === null) await clothing.setOutfit(null);
+    else await clothing.setOutfit(p.outfit);
+  }
+  for (const [k, btn] of Object.entries(charPresetBtns)) btn.classList.toggle('active', k === p.id);
+}
+for (const p of CHAR_PRESETS) {
+  const b = Object.assign(document.createElement('button'), { type: 'button', textContent: t(p.key) });
+  b.dataset.charPreset = p.id;
+  b.onclick = () => applyCharPreset(p);
+  charPresetBtns[p.id] = b;
+  charPresetGrid.append(b);
+  onLangChange(() => { b.textContent = t(p.key); });
+}
+secCharPresets.append(charPresetGrid);
+
+const secBody = section('secBody', 'body');
 sexSwitch(secBody);
 for (const s of SLIDERS.filter(x => x.group === 'body' && !x.binary)) slider(secBody, s);
 // female-only: hidden for a male body (syncSexUI); the sliders are gated to zero there anyway (breastGate)
-const secBreast = section('secBreast');
+const secBreast = section('secBreast', 'body');
 for (const s of SLIDERS.filter(x => x.group === 'breast')) slider(secBreast, s);
 checkbox(secBreast, 'breastPhysics');
 function syncSexUI() {
   const female = sexOf(values) === 'female';
-  secBreast.hidden = !female;
+  secBreast.hidden = !female || isMinor();
   inputs.gender?.show(values.gender);
+  enforceMinorRules();
 }
-const secFace = section('secFace', !matchMedia('(max-width:600px)').matches);
+const secFace = section('secFace', 'face');
 for (const s of SLIDERS.filter(x => x.group === 'face')) slider(secFace, s);
-const secEyes = section('secEyes');
+const secEyes = section('secEyes', 'face');
 checkbox(secEyes, 'blink');
 {
   const l = document.createElement('label'); l.textContent = t('look');
@@ -467,44 +818,251 @@ checkbox(secEyes, 'blink');
   sel.onchange = () => { values.look = sel.value; };
   inputs.look = { input: sel, show: x => { sel.value = x; } };
   secEyes.append(l, sel);
+  onLangChange(() => {
+    l.textContent = t('look');
+    sel.setAttribute('aria-label', t('look'));
+    for (let i = 0; i < LOOK_MODES.length; i++) {
+      const m = LOOK_MODES[i];
+      sel.options[i].textContent = t(`look${m[0].toUpperCase()}${m.slice(1)}`);
+    }
+  });
 }
-const secLooks = section('secLooks');
-function colorInput(id, label) {
-  const cl = document.createElement('label'); cl.textContent = label;
+const secLooks = section('secLooks', 'style');
+function swatchRow(parent, id, colors) {
+  const row = Object.assign(document.createElement('div'), { className: 'swatch-row' });
+  const btns = [];
+  for (const hex of colors) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.style.background = hex;
+    b.title = hex;
+    b.setAttribute('aria-label', hex);
+    b.onclick = () => {
+      pushHistory(captureState());
+      values[id] = hex;
+      inputs[id]?.show(hex);
+      update();
+      for (const x of btns) x.classList.toggle('active', x.title.toLowerCase() === hex.toLowerCase());
+    };
+    btns.push(b);
+    row.append(b);
+  }
+  parent.append(row);
+  return row;
+}
+function colorInput(parent, id, key, swatches = null) {
+  const cl = document.createElement('label'); cl.textContent = t(key);
   const c = Object.assign(document.createElement('input'), { type: 'color', value: values[id] });
-  c.setAttribute('aria-label', label);
+  c.setAttribute('aria-label', t(key));
   c.oninput = () => { values[id] = c.value; update(); };
   inputs[id] = { input: c, show: x => { c.value = x; } };
-  secLooks.append(cl, c);
-  return [cl, c];
+  parent.append(cl, c);
+  const sw = swatches ? swatchRow(parent, id, swatches) : null;
+  onLangChange(() => { cl.textContent = t(key); c.setAttribute('aria-label', t(key)); });
+  return sw ? [cl, c, sw] : [cl, c];
 }
-colorInput('skin', t('skin'));
-colorInput('eyeColor', t('eyeColor'));
+colorInput(secLooks, 'skin', 'skin', ['#f2d2be', '#e0b496', '#c99a80', '#a97758', '#7d5238', '#4e3121']);
+colorInput(secLooks, 'eyeColor', 'eyeColor', ['#4a2f19', '#2b1b12', '#5b7f9e', '#4f7a58', '#7c6f64', '#6d7f9c']);
 
-const hl = document.createElement('label'); hl.textContent = t('hair');
+const secHair = section('secHair', 'style');
+const hairGrid = Object.assign(document.createElement('div'), { className: 'preset-grid' });
+secHair.append(hairGrid);
+
+// Hidden select preserved for backward-compatible scripting & inputs.hair
+const hl = document.createElement('label'); hl.textContent = t('hair'); hl.hidden = true;
 const hairSel = document.createElement('select');
+hairSel.hidden = true;
 hairSel.setAttribute('aria-label', t('hair'));
 hairSel.append(new Option(t('hairNone'), ''));
 hairSel.onchange = () => { setHair(hairSel.value || null); };
 inputs.hair = { input: hairSel, show: x => { hairSel.value = x ?? ''; } };
-secLooks.append(hl, hairSel);
-const hairUI = [hl, hairSel, ...colorInput('hairColor', t('hairColor'))];
-colorInput('browColor', t('browColor'));
-checkbox(secLooks, 'hairCollide');
-hairUI.push(secLooks.lastChild);
-const secClothes = section('secClothes');      // filled by clothing.init() once clothing.json is loaded
+secHair.append(hl, hairSel);
 
-const resetBtn = Object.assign(document.createElement('button'), { type: 'button', textContent: t('reset') });
+function buildHairGrid(styles) {
+  hairGrid.innerHTML = '';
+  for (const k of Object.keys(hairStyleBtns)) delete hairStyleBtns[k];
+  const addBtn = (id, getText) => {
+    const b = Object.assign(document.createElement('button'), { type: 'button', textContent: getText() });
+    b.dataset.hair = id;
+    b.onclick = () => { pushHistory(captureState()); setHair(id || null); };
+    hairStyleBtns[id] = b;
+    hairGrid.append(b);
+  };
+  addBtn('', () => t('hairNone'));
+  for (const s of styles) addBtn(s.id, () => getHairLabel(s, lang));
+  syncHairControlsUI();
+}
+onLangChange(() => {
+  hl.textContent = t('hair');
+  hairSel.setAttribute('aria-label', t('hair'));
+  if (hairSel.options[0]) hairSel.options[0].textContent = t('hairNone');
+  if (hairStyleBtns['']) hairStyleBtns[''].textContent = t('hairNone');
+  if (hairManifest?.styles) {
+    for (let i = 0; i < hairManifest.styles.length; i++) {
+      const s = hairManifest.styles[i];
+      if (hairSel.options[i + 1]) hairSel.options[i + 1].textContent = getHairLabel(s, lang);
+      if (hairStyleBtns[s.id]) hairStyleBtns[s.id].textContent = getHairLabel(s, lang);
+    }
+  }
+});
+hairColorEls = colorInput(secHair, 'hairColor', 'hairColor', ['#1c1714', '#3b2a1e', '#6d3b24', '#b8945a', '#9e9e9e', '#d6d9de']);
+const hairUI = [hairGrid, hl, hairSel, ...hairColorEls];
+colorInput(secHair, 'browColor', 'browColor');
+const matchBrowBtn = Object.assign(document.createElement('button'), { type: 'button', textContent: t('matchHairColor') });
+matchBrowBtn.onclick = () => {
+  pushHistory(captureState());
+  values.browColor = values.hairColor;
+  inputs.browColor?.show(values.hairColor);
+  update();
+};
+secHair.append(matchBrowBtn);
+hairColorEls.push(matchBrowBtn);
+onLangChange(() => { matchBrowBtn.textContent = t('matchHairColor'); });
+checkbox(secHair, 'hairCollide');
+hairCollideLabelEl = secHair.lastChild;
+hairUI.push(hairCollideLabelEl);
+syncHairControlsUI();
+const secClothes = section('secClothes', 'outfit');      // filled by clothing.init() once clothing.json is loaded
+
+// ---- Undo / Redo History & Toast ----
+const undoStack = [];
+const redoStack = [];
+let historyApplying = false;
+let pendingDragSnap = null;
+const MAX_HISTORY = 50;
+function captureState() {
+  return {
+    values: JSON.parse(JSON.stringify(values)),
+    pose: poseStudio.getValues(),
+    outfit: clothing.catalog ? clothing.worn() : null,
+  };
+}
+function statesEqual(a, b) {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+function pushHistory(snap = captureState()) {
+  if (historyApplying) return;
+  if (undoStack.length && statesEqual(undoStack[undoStack.length - 1], snap)) return;
+  undoStack.push(snap);
+  if (undoStack.length > MAX_HISTORY) undoStack.shift();
+  redoStack.length = 0;
+  syncUndoUI();
+}
+async function restoreState(snap) {
+  if (!snap) return;
+  historyApplying = true;
+  try {
+    for (const [k, v] of Object.entries(snap.values)) {
+      if (k === 'hair') continue;
+      values[k] = v;
+      inputs[k]?.show(v);
+    }
+    if (snap.values.hair !== values.hair && hairManifest) await setHair(snap.values.hair);
+    if (snap.pose) {
+      for (const [k, v] of Object.entries(snap.pose)) poseStudio.set(k, v);
+      poseStudio.apply(!!animator?.state().clip);
+      syncPoseSliders();
+    }
+    if (snap.outfit && clothing.catalog) await clothing.setOutfit(snap.outfit);
+    update();
+  } finally {
+    historyApplying = false;
+    syncUndoUI();
+  }
+}
+function doUndo() {
+  if (!undoStack.length) return;
+  const cur = captureState();
+  const prev = undoStack.pop();
+  redoStack.push(cur);
+  restoreState(prev);
+}
+function doRedo() {
+  if (!redoStack.length) return;
+  const cur = captureState();
+  const next = redoStack.pop();
+  undoStack.push(cur);
+  restoreState(next);
+}
+
+const toastEl = document.getElementById('toast');
+const toastMsg = document.getElementById('toast-msg');
+const toastAction = document.getElementById('toast-action');
+let toastTimer = null;
+function showToast(msg, actionLabel, onAction) {
+  toastMsg.textContent = msg;
+  if (actionLabel && onAction) {
+    toastAction.textContent = actionLabel;
+    toastAction.hidden = false;
+    toastAction.onclick = () => { hideToast(); onAction(); };
+  } else {
+    toastAction.hidden = true;
+    toastAction.onclick = null;
+  }
+  toastEl.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(hideToast, 6000);
+}
+function hideToast() {
+  toastEl.hidden = true;
+  clearTimeout(toastTimer);
+}
+
+const footerRow = Object.assign(document.createElement('div'), { className: 'footer-row' });
+const undoBtn = Object.assign(document.createElement('button'), { type: 'button', className: 'icon-btn', textContent: '↶', title: t('undo'), disabled: true });
+const redoBtn = Object.assign(document.createElement('button'), { type: 'button', className: 'icon-btn', textContent: '↷', title: t('redo'), disabled: true });
+undoBtn.setAttribute('aria-label', t('undo'));
+redoBtn.setAttribute('aria-label', t('redo'));
+undoBtn.onclick = doUndo;
+redoBtn.onclick = doRedo;
+function syncUndoUI() {
+  undoBtn.disabled = !undoStack.length;
+  redoBtn.disabled = !redoStack.length;
+}
+addEventListener('keydown', e => {
+  const tag = (e.target?.tagName || '').toLowerCase();
+  if (tag === 'input' && e.target.type === 'number') return;
+  if (tag === 'input' && e.target.type === 'text') return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+    e.preventDefault();
+    if (e.shiftKey) doRedo(); else doUndo();
+  }
+});
+
+// Track slider drags as ONE undo step (snapshot on pointerdown, commit on change)
+ui.addEventListener('pointerdown', e => {
+  if (e.target?.type === 'range') pendingDragSnap = captureState();
+}, true);
+ui.addEventListener('change', e => {
+  if (e.target?.type === 'range' && pendingDragSnap) {
+    pushHistory(pendingDragSnap);
+    pendingDragSnap = null;
+  }
+}, true);
+
+const resetBtn = Object.assign(document.createElement('button'), { type: 'button', className: 'reset-all', textContent: t('reset') });
 resetBtn.onclick = () => {
+  const prevSnap = captureState();
+  pushHistory(prevSnap);
   for (const s of SLIDERS) { values[s.id] = DEFAULT_BODY[s.id]; inputs[s.id]?.show(values[s.id]); }
   for (const [k, v] of Object.entries({ ...DEFAULT_TINTS, ...DEFAULT_TOGGLES })) { values[k] = v; inputs[k]?.show(v); }
+  poseStudio.reset();
+  syncPoseSliders();
+  for (const btn of Object.values(posePresetBtns)) btn.classList.remove('active');
   update();
   breast.reset();
   if (hairManifest) setHair(hairManifest.default);
   clothing.reset();                            // default underwear of the sex + default garment colours
   cloth?.reset();
+  showToast(t('resetDoneMsg'), t('undo'), () => restoreState(prevSnap));
 };
-ui.append(resetBtn);
+onLangChange(() => {
+  resetBtn.textContent = t('reset');
+  undoBtn.title = t('undo'); undoBtn.setAttribute('aria-label', t('undo'));
+  redoBtn.title = t('redo'); redoBtn.setAttribute('aria-label', t('redo'));
+});
+footerRow.append(undoBtn, redoBtn, resetBtn);
+uiFooter.append(footerRow);
 
 // Test hooks: window.__set('height', 1) / __set('noseWidth', -0.5) / __set('skin', '#ff0000') /
 // __set('hair', 'long01' | null) / __set('hairColor' | 'browColor' | 'eyeColor', '#rrggbb') /
@@ -516,6 +1074,7 @@ ui.append(resetBtn);
 // __set('clothColor', { id, primary?, secondary? }) / __set('underwear', bool) (all return a promise); state:
 // window.__clothingState(). __set('sex' | 'gender', ...) also swaps worn underwear of the other sex (returns that promise).
 window.__set = (k, v) => {
+  if (k === 'lang') { setLanguage(v); return undefined; }
   if (k === 'hair') return setHair(v);
   if (k === 'outfit') return clothing.setOutfit(v);
   if (k === 'wear') return clothing.wear(v);
@@ -548,19 +1107,105 @@ const al = document.createElement('label'); al.textContent = t('anim');
 const animSel = document.createElement('select');
 animSel.setAttribute('aria-label', t('anim'));
 animSel.append(new Option(t('animNone'), ''));
-for (const n of Object.keys(CLIPS)) animSel.append(new Option(clipLabel(n), n));
+const clipNames = Object.keys(CLIPS);
+for (const n of clipNames) animSel.append(new Option(clipLabel(n), n));
+const btnRow = Object.assign(document.createElement('div'), { className: 'btn-row' });
 const playBtn = Object.assign(document.createElement('button'), { type: 'button', textContent: t('pause'), disabled: true });
 // one-shot trigger: jump from whatever plays, then back to the looping clip that played before (or idle)
 const jumpBtn = Object.assign(document.createElement('button'), { type: 'button', textContent: t('jumpNow') });
-const sl = document.createElement('label'); sl.textContent = t('speed');
+btnRow.append(playBtn, jumpBtn);
+const sl = document.createElement('label');
+const slTxt = Object.assign(document.createElement('span'), { className: 'label-text', textContent: t('speed') });
 const sv = Object.assign(document.createElement('span'), { className: 'v', textContent: '1.00' });
-sl.append(sv);
+sl.append(slTxt, sv);
+const speedWrap = Object.assign(document.createElement('div'), { className: 'slider-wrap' });
 const speedIn = Object.assign(document.createElement('input'), { type: 'range', min: SPEED_MIN, max: SPEED_MAX, step: 0.05, value: 1 });
+updateRangeFill(speedIn, 1);
 speedIn.setAttribute('aria-label', t('speed'));
-const secAnim = section('secAnim');
-secAnim.append(al, animSel, playBtn, jumpBtn, sl, speedIn);
+speedWrap.append(speedIn);
+const secAnim = section('secAnim', 'pose');
+secAnim.append(al, animSel, btnRow, sl, speedWrap);
 checkbox(secAnim, 'idleVary');
-ui.append(resetBtn);                           // keep Reset last
+
+// Quick Pose Presets + Direct 53-bone Rig Adjustments (Humanoit-style)
+const secPosePresets = section('secPosePresets', 'pose');
+const posePresetGrid = Object.assign(document.createElement('div'), { className: 'preset-grid' });
+const posePresetBtns = {};
+const poseSliderInputs = {};
+function syncPoseSliders() {
+  for (const c of poseStudio.controls) {
+    const ref = poseSliderInputs[c.id];
+    const val = poseStudio.get(c.id);
+    if (ref) { ref.r.value = val; ref.v.value = Math.round(val); updateRangeFill(ref.r, 0); }
+  }
+}
+for (const p of poseStudio.presets) {
+  const b = Object.assign(document.createElement('button'), { type: 'button', textContent: t(p.key) });
+  b.dataset.posePreset = p.id;
+  b.onclick = () => {
+    if (animator?.state().clip) { animator.stop(); syncAnimUI(); }
+    poseStudio.applyPreset(p.id);
+    poseStudio.apply(false);
+    syncPoseSliders();
+    for (const [k, btn] of Object.entries(posePresetBtns)) btn.classList.toggle('active', k === p.id);
+  };
+  posePresetBtns[p.id] = b;
+  posePresetGrid.append(b);
+  onLangChange(() => { b.textContent = t(p.key); });
+}
+secPosePresets.append(posePresetGrid);
+
+const secRigBones = section('secRigBones', 'pose', false);
+for (const c of poseStudio.controls) {
+  const l = document.createElement('label');
+  const txt = Object.assign(document.createElement('span'), { className: 'label-text', textContent: t(c.key) });
+  const v = Object.assign(document.createElement('input'), { type: 'number', className: 'v-in', min: c.min, max: c.max, step: 1, value: 0 });
+  l.append(txt, v);
+  const wrap = Object.assign(document.createElement('div'), { className: c.min < 0 && c.max > 0 ? 'slider-wrap bipolar' : 'slider-wrap' });
+  const r = Object.assign(document.createElement('input'), { type: 'range', min: c.min, max: c.max, step: 1, value: 0 });
+  updateRangeFill(r, 0);
+  r.title = t('resetSlider');
+  r.setAttribute('aria-label', t(c.key));
+  const setBoneVal = raw => {
+    const num = Math.max(c.min, Math.min(c.max, Number.isFinite(+raw) ? +raw : 0));
+    poseStudio.set(c.id, num);
+    r.value = num; v.value = Math.round(num); updateRangeFill(r, 0);
+    for (const btn of Object.values(posePresetBtns)) btn.classList.remove('active');
+    poseStudio.apply(!!animator?.state().clip);
+  };
+  const resetBone = () => setBoneVal(0);
+  r.oninput = () => setBoneVal(r.value);
+  v.onchange = () => setBoneVal(v.value);
+  v.onkeydown = e => { if (e.key === 'Enter') { setBoneVal(v.value); v.blur(); } };
+  r.ondblclick = resetBone;
+  txt.ondblclick = resetBone;
+  wrap.append(r);
+  poseSliderInputs[c.id] = { r, v };
+  secRigBones.append(l, wrap);
+  onLangChange(() => { txt.textContent = t(c.key); r.setAttribute('aria-label', t(c.key)); r.title = t('resetSlider'); });
+}
+const resetPoseBtn = Object.assign(document.createElement('button'), { type: 'button', textContent: t('resetPose') });
+resetPoseBtn.onclick = () => {
+  poseStudio.reset();
+  syncPoseSliders();
+  for (const btn of Object.values(posePresetBtns)) btn.classList.remove('active');
+};
+secRigBones.append(resetPoseBtn);
+onLangChange(() => { resetPoseBtn.textContent = t('resetPose'); });
+
+onLangChange(() => {
+  al.textContent = t('anim');
+  animSel.setAttribute('aria-label', t('anim'));
+  animSel.options[0].textContent = t('animNone');
+  for (let i = 0; i < clipNames.length; i++) {
+    if (animSel.options[i + 1]) animSel.options[i + 1].textContent = clipLabel(clipNames[i]);
+  }
+  jumpBtn.textContent = t('jumpNow');
+  slTxt.textContent = t('speed');
+  speedIn.setAttribute('aria-label', t('speed'));
+});
+syncSexUI();
+applyActiveTab();
 
 function syncAnimUI() {
   const st = animator?.state();
@@ -569,6 +1214,7 @@ function syncAnimUI() {
   playBtn.textContent = st?.paused ? t('play') : t('pause');
   jumpBtn.disabled = !animator || !!st?.oneShot;
   speedIn.value = st?.speedScale ?? 1; sv.textContent = (+speedIn.value).toFixed(2);
+  updateRangeFill(speedIn, 1);
 }
 animSel.onchange = () => {
   if (!animator) return;
@@ -591,7 +1237,7 @@ jumpBtn.onclick = () => {
   animator.play('jump', { fade: 0.15, then: back });
   syncAnimUI();
 };
-speedIn.oninput = () => { animator?.setSpeed(+speedIn.value); sv.textContent = (+speedIn.value).toFixed(2); };
+speedIn.oninput = () => { animator?.setSpeed(+speedIn.value); sv.textContent = (+speedIn.value).toFixed(2); updateRangeFill(speedIn, 1); };
 
 function initAnimation() {
   humanoid = createHumanoid(body);
@@ -630,7 +1276,7 @@ function initAnimation() {
 addEventListener('resize', () => {
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   renderer.setSize(innerWidth, innerHeight);
-  cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix();
+  updateCameraOffset();
 });
 // ---- eye life: gaze target -> head-relative yaw/pitch -> look/blink morphs on every part ----
 // The head's current rotation relative to its rest rotation is undone, so the angles are in the character's
@@ -720,17 +1366,32 @@ function initCloth(colliderJson) {
   }
 }
 // Checkbox + wind slider in the clothes section, only if a garment of the catalog has cloth data.
+let windLabelEl = null, windWrapEl = null;
+function syncClothControlsUI() {
+  if (!windLabelEl || !windWrapEl) return;
+  const hide = !values.cloth;
+  windLabelEl.hidden = hide;
+  windWrapEl.hidden = hide;
+}
 function buildClothUI() {
   if (!cloth || !clothing.catalog?.items.some(i => i.cloth)) return;
   checkbox(secClothes, 'cloth');
-  const l = document.createElement('label'); l.textContent = t('wind');
+  const l = document.createElement('label');
+  const lTxt = Object.assign(document.createElement('span'), { className: 'label-text', textContent: t('wind') });
   const v = Object.assign(document.createElement('span'), { className: 'v', textContent: values.wind.toFixed(2) });
-  l.append(v);
+  l.append(lTxt, v);
+  const wWrap = Object.assign(document.createElement('div'), { className: 'slider-wrap' });
   const r = Object.assign(document.createElement('input'), { type: 'range', min: 0, max: 1, step: 0.05, value: values.wind });
+  updateRangeFill(r, 0);
   r.setAttribute('aria-label', t('wind'));
-  r.oninput = () => { values.wind = +r.value; v.textContent = values.wind.toFixed(2); update(); };
-  inputs.wind = { input: r, show: x => { r.value = x; v.textContent = (+x).toFixed(2); } };
-  secClothes.append(l, r);
+  r.oninput = () => { values.wind = +r.value; v.textContent = values.wind.toFixed(2); updateRangeFill(r, 0); update(); };
+  wWrap.append(r);
+  windLabelEl = l;
+  windWrapEl = wWrap;
+  inputs.wind = { input: r, show: x => { r.value = x; v.textContent = (+x).toFixed(2); updateRangeFill(r, 0); } };
+  secClothes.append(l, wWrap);
+  syncClothControlsUI();
+  onLangChange(() => { lTxt.textContent = t('wind'); r.setAttribute('aria-label', t('wind')); });
 }
 
 // ---- breast physics (web/breastphysics.js, docs/BREAST_PHYSICS.md) ----
@@ -781,6 +1442,7 @@ function tick(dt) {
   if (animator && values.idleVary) idleVary?.update(dt, animator);
   animator?.update(dt);
   if (body) {
+    poseStudio.apply(!!animator?.state().clip);
     scene.updateMatrixWorld();                  // bones after the animator: gaze frame + hair capsules + cloth
     if (holdWeights) for (const m of parts) applyMorphWeights(m, holdWeights);
     else updateEyes(dt);
@@ -810,6 +1472,13 @@ window.__cloth.advance = seconds => {
 const clock = new THREE.Clock();
 let uiKey = '';
 renderer.setAnimationLoop(() => {
+  if (camAnim) {
+    const rawT = Math.min(1, (performance.now() - camAnim.start) / camAnim.dur);
+    const e = 1 - Math.pow(1 - rawT, 3);
+    cam.position.lerpVectors(camAnim.fromPos, camAnim.toPos, e);
+    ctl.target.lerpVectors(camAnim.fromTgt, camAnim.toTgt, e);
+    if (rawT >= 1) camAnim = null;
+  }
   ctl.update();
   const dt = clock.getDelta();
   if (!manual) tick(dt);

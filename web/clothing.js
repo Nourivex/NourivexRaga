@@ -11,7 +11,8 @@ import * as THREE from 'three';
 import { characterMeshes, bindToSkeleton } from './character.js';
 
 import { wearRules, resolveOutfit, hiddenZoneMask, coveringZoneMask, filterIndex, collidesAsLayer, outfitWithUnderwear,
-  swapUnderwearForSex, defaultUnderwear, isUnderwear, layerHiddenZoneMask, armClearanceOf } from './clothing_rules.js';
+  swapUnderwearForSex, defaultUnderwear, isUnderwear, layerHiddenZoneMask, armClearanceOf, coverMinor } from './clothing_rules.js';
+import { getSlotLabel, getItemLabel } from './i18n.js';
 
 export { wearRules, resolveOutfit, hiddenZoneMask, coveringZoneMask, filterIndex };
 
@@ -52,7 +53,8 @@ function setTint(m, hex, which = 'primary') {
  * Returns the controller used by main.js (UI, hooks, reset).
  */
 export function createClothing(opts) {
-  const { loader, getBody, addPart, onChange, setStatus, t, lang } = opts;
+  const { loader, getBody, addPart, onChange, setStatus, t } = opts;
+  const getLang = () => (typeof opts.getLang === 'function' ? opts.getLang() : (opts.lang || 'en'));
   const getSex = opts.getSex ?? (() => 'male');
   let underwearDefault = opts.underwear !== false;
   let catalog = null, token = 0, pending = null, bodyIndex = null;
@@ -133,15 +135,36 @@ export function createClothing(opts) {
 
   function syncUI() {
     if (!catalog) return;
-    // a slot whose items are all made for the other sex (the bra on a male body) is hidden unless one is worn
+    const isMinor = !!opts.isMinor?.();
+    const curSex = getSex();
+    const FEMALE_ONLY_IDS = new Set(['bra', 'panties', 'dress', 'skirt']);
+    // Hide sex-specific slots (e.g. bra for male) and always hide bra when age is below adult
     for (const r of ui.rows) {
-      const off = !r.sexes.has('*') && !r.sexes.has(getSex()) && !worn.some(w => item(w)?.slot === r.slot);
+      const minorHide = isMinor && r.slot === 'bra';
+      const sexHide = !r.sexes.has('*') && !r.sexes.has(curSex) && !worn.some(w => item(w)?.slot === r.slot);
+      const off = minorHide || sexHide;
       for (const e of r.els) e.hidden = off;
+      // Hide irrelevant options inside shared dropdowns (e.g. dress/skirt/panties for male, briefs for female)
+      const sel = ui.selects[r.slot];
+      if (sel && r.items) {
+        for (let k = 0; k < r.items.length; k++) {
+          const it = r.items[k];
+          const opt = sel.options[k + 1];
+          if (!opt) continue;
+          const isWorn = worn.includes(it.id);
+          const wrongSex = (it.sex && it.sex !== curSex) || (curSex === 'male' && FEMALE_ONLY_IDS.has(it.id));
+          opt.hidden = wrongSex && !isWorn;
+          opt.disabled = wrongSex && !isWorn;
+        }
+      }
     }
     for (const s of catalog.slots) {
       const id = worn.find(w => item(w)?.slot === s) ?? '';
       ui.selects[s].value = id;
       const it = item(id);
+      const rowMeta = ui.rows.find(r => r.slot === s);
+      const rowEl = rowMeta?.els?.[2];
+      if (rowEl) rowEl.hidden = !it || (isMinor && s === 'bra') || (rowMeta?.els?.[0]?.hidden ?? false);
       ui.primary[s].input.value = it ? colors[id].primary : '#808080';
       ui.primary[s].input.disabled = !it;
       const hasSec = !!it?.colors.secondary;
@@ -164,7 +187,7 @@ export function createClothing(opts) {
   function applyOutfit(ids) {
     if (!catalog) return Promise.resolve();
     const list = ids == null ? [] : (typeof ids === 'string' ? ids.split(',') : [...ids]).map(s => String(s).trim()).filter(Boolean);
-    const want = resolveOutfit(catalog, list.filter(x => x !== 'none'));
+    const want = coverMinor(catalog, resolveOutfit(catalog, list.filter(x => x !== 'none')), !!opts.isMinor?.());
     worn.splice(0, worn.length, ...want);
     syncUI();
     const my = ++token;
@@ -216,13 +239,14 @@ export function createClothing(opts) {
     for (const s of catalog.slots) {
       const items = catalog.items.filter(i => i.slot === s);
       if (!items.length) continue;
-      const label = catalog.slotLabels?.[s]?.[lang] ?? catalog.slotLabels?.[s]?.da ?? s;
+      const lang = getLang();
+      const label = getSlotLabel(s, catalog.slotLabels, lang);
       const l = document.createElement('label'); l.textContent = label;
       const sel = document.createElement('select');
       sel.setAttribute('aria-label', label);
       sel.dataset.slot = s;
       sel.append(new Option(t('clothNone'), ''));
-      for (const i of items) sel.append(new Option(i.label?.[lang] ?? i.label?.da ?? i.id, i.id));
+      for (const i of items) sel.append(new Option(getItemLabel(i, lang), i.id));
       sel.onchange = () => (sel.value ? wear(sel.value) : takeOff(s));
       const row = document.createElement('div'); row.className = 'colors';
       const mk = which => {
@@ -237,10 +261,32 @@ export function createClothing(opts) {
       ui.primary[s] = mk('primary');
       ui.secondary[s] = mk('secondary');
       ui.selects[s] = sel;
-      ui.rows.push({ slot: s, els: [l, sel, row], sexes: new Set(items.map(i => i.sex ?? '*')) });
+      ui.rows.push({ slot: s, labelEl: l, items, els: [l, sel, row], sexes: new Set(items.map(i => i.sex ?? '*')) });
       sectionEl.append(l, sel, row);
     }
     syncUI();
+  }
+
+  function refreshLabels() {
+    if (!catalog) return;
+    const lang = getLang();
+    for (const r of ui.rows) {
+      const label = getSlotLabel(r.slot, catalog.slotLabels, lang);
+      r.labelEl.textContent = label;
+      const sel = ui.selects[r.slot];
+      sel.setAttribute('aria-label', label);
+      const prev = sel.value;
+      sel.options[0].textContent = t('clothNone');
+      for (let k = 0; k < r.items.length; k++) {
+        if (sel.options[k + 1]) sel.options[k + 1].textContent = getItemLabel(r.items[k], lang);
+      }
+      sel.value = prev;
+      for (const which of ['primary', 'secondary']) {
+        const txt = t(which === 'primary' ? 'clothPrimary' : 'clothSecondary');
+        ui[which][r.slot].label.textContent = txt;
+        ui[which][r.slot].input.setAttribute('aria-label', `${label}: ${txt}`);
+      }
+    }
   }
 
   return {
@@ -252,7 +298,7 @@ export function createClothing(opts) {
       buildUI(sectionEl);
       await setOutfit(initial);                    // null: catalog default + default underwear
     },
-    setOutfit, wear, takeOff, setColor, setSex, setUnderwear,
+    setOutfit, wear, takeOff, setColor, setSex, setUnderwear, refreshLabels, syncUI,
     /** Worn ids (logical: covered underwear is still worn). */
     worn: () => [...worn],
     /** Degrees the worn garments need the arms held out on a body with these morph influences (clothing_rules.js). */

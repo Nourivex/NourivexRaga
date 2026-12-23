@@ -20,36 +20,9 @@ import {
   keyTimes, collapseConstantTrack, dynamicMorph, CREDITS_SUMMARY, EXPORT_VERSION, ROOT_BONE,
 } from './util.js';
 import { postProcessGlb } from './glbpack.js';
+import { translate } from '../i18n.js';
 
 const SLIDER_IDS = SLIDERS.map(s => s.id);
-const I18N = {
-  da: {
-    secExport: 'Eksport', exShape: 'Form', exBaked: 'Bagt (aktuelle skydere, lille fil)', exMorphs: 'Med morph targets (shape keys)',
-    exPose: 'Positur', exRest: 'Hvilestilling', exCurrent: 'Aktuelt animationsbillede',
-    exAnim: 'Animationer', exFps: 'Billeder pr. sekund (animation)', exAnimNone: 'Ingen', exAnimAll: 'Alle klip (tilpasset kroppen)',
-    exTex: 'Teksturstørrelse', exTexOrig: 'Original', exClothing: 'Tøj', exHair: 'Hår', exEyes: 'Øjne', exTeeth: 'Tænder',
-    exTongue: 'Tunge', exBrows: 'Øjenbryn', exLashes: 'Øjenvipper', exRemoveHidden: 'Fjern skjult hud under tøj',
-    exMerge: 'Saml i ét mesh', exButton: 'Eksporter glTF (.glb)',
-    exNote: 'Hudens SSS-shader eksporteres ikke (almindelig PBR). Stof og hår simuleres ikke; stofdata følger med som extras.',
-    exSaveJson: 'Gem indstillinger (JSON)', exLoadJson: 'Indlæs indstillinger…', exShare: 'Kopiér delingslink',
-    exBusy: 'Eksporterer…', exDone: 'Eksporteret', exError: 'Eksport fejlede:', exLoaded: 'Indstillinger indlæst',
-    exLoadError: 'Kunne ikke indlæse indstillinger:', exCopied: 'Link kopieret', exLink: 'Delingslink',
-    stPrepare: 'Forbereder geometri…', stMaterials: 'Materialer og farver…', stAnim: 'Animationer…', stWrite: 'Skriver glTF…', stPack: 'Pakker…',
-  },
-  en: {
-    secExport: 'Export', exShape: 'Shape', exBaked: 'Baked (current sliders, small file)', exMorphs: 'With morph targets (shape keys)',
-    exPose: 'Pose', exRest: 'Rest pose', exCurrent: 'Current animation frame',
-    exAnim: 'Animations', exFps: 'Frames per second (animation)', exAnimNone: 'None', exAnimAll: 'All clips (fitted to this body)',
-    exTex: 'Texture size', exTexOrig: 'Original', exClothing: 'Clothes', exHair: 'Hair', exEyes: 'Eyes', exTeeth: 'Teeth',
-    exTongue: 'Tongue', exBrows: 'Eyebrows', exLashes: 'Eyelashes', exRemoveHidden: 'Remove skin hidden under clothes',
-    exMerge: 'Merge into one mesh', exButton: 'Export glTF (.glb)',
-    exNote: 'The skin SSS shader is not exported (plain PBR). Cloth and hair are not simulated; cloth data is included as extras.',
-    exSaveJson: 'Save settings (JSON)', exLoadJson: 'Load settings…', exShare: 'Copy share link',
-    exBusy: 'Exporting…', exDone: 'Exported', exError: 'Export failed:', exLoaded: 'Settings loaded',
-    exLoadError: 'Could not load settings:', exCopied: 'Link copied', exLink: 'Share link',
-    stPrepare: 'Preparing geometry…', stMaterials: 'Materials and colours…', stAnim: 'Animations…', stWrite: 'Writing glTF…', stPack: 'Packing…',
-  },
-};
 
 const yieldUI = () => new Promise(r => setTimeout(r, 0));
 const fmtBytes = n => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.round(n / 1024)} kB`);
@@ -82,8 +55,9 @@ function classify(m, body) {
  * the full body index for the 'keep hidden skin' option).
  */
 export function createExporter(deps) {
-  const lang = I18N[deps.lang] ? deps.lang : 'da';
-  const t = k => I18N[lang][k] ?? I18N.da[k] ?? k;
+  const getLang = () => (typeof deps.getLang === 'function' ? deps.getLang() : (deps.lang || 'en'));
+  const t = k => (typeof deps.t === 'function' ? deps.t(k) : translate(getLang(), k));
+  let refreshLabelsFn = () => {};
   const body0 = deps.getBody();
   const fullBodyIndex = body0?.geometry?.index ? body0.geometry.index.array.slice() : null;
   let sceneRoot = body0;
@@ -403,6 +377,7 @@ export function createExporter(deps) {
 
   // ---- export ----
   async function exportGlb(options = {}, onProgress = () => {}) {
+    if ((deps.values.age ?? 0) < -0.15) options = { ...options, clothing: true };   // a child is never exported undressed
     const o = normalizeExportOptions(options);
     const body = deps.getBody();
     if (!body) throw new Error('no body loaded');
@@ -551,42 +526,58 @@ export function createExporter(deps) {
   }
   function buildUI() {
     if (!deps.ui) return;
-    const d = Object.assign(document.createElement('details'), { open: false });
+    const d = Object.assign(document.createElement('details'), { open: true });
     d.dataset.section = 'secExport';
-    d.append(Object.assign(document.createElement('summary'), { textContent: t('secExport') }));
-    const sel = (label, key, opts) => {
-      const l = Object.assign(document.createElement('label'), { textContent: label });
+    d.dataset.tab = 'export';
+    const summaryEl = Object.assign(document.createElement('summary'), { textContent: t('secExport') });
+    d.append(summaryEl);
+    const labelRefs = [];
+    const sel = (keyI18n, key, opts) => {
+      const l = Object.assign(document.createElement('label'), { textContent: t(keyI18n) });
       const s = document.createElement('select');
-      s.setAttribute('aria-label', label); s.dataset.export = key;
-      for (const [v, txt] of opts) s.append(new Option(txt, v));
+      s.setAttribute('aria-label', t(keyI18n)); s.dataset.export = key;
+      for (const [v, optKey] of opts) s.append(new Option(optKey.startsWith('ex') ? t(optKey) : optKey, v));
+      labelRefs.push({ type: 'select', l, s, keyI18n, opts });
       d.append(l, s);
       return s;
     };
     const ui = {
-      shape: sel(t('exShape'), 'shape', [['baked', t('exBaked')], ['morphs', t('exMorphs')]]),
-      pose: sel(t('exPose'), 'pose', [['rest', t('exRest')], ['current', t('exCurrent')]]),
-      animations: sel(t('exAnim'), 'animations', [['none', t('exAnimNone')], ['all', t('exAnimAll')]]),
-      fps: sel(t('exFps'), 'fps', [['60', '60 fps'], ['30', '30 fps']]),
-      textureSize: sel(t('exTex'), 'textureSize', [['0', t('exTexOrig')], ['1024', '1024 px'], ['512', '512 px']]),
+      shape: sel('exShape', 'shape', [['baked', 'exBaked'], ['morphs', 'exMorphs']]),
+      pose: sel('exPose', 'pose', [['rest', 'exRest'], ['current', 'exCurrent']]),
+      animations: sel('exAnim', 'animations', [['none', 'exAnimNone'], ['all', 'exAnimAll']]),
+      fps: sel('exFps', 'fps', [['60', '60 fps'], ['30', '30 fps']]),
+      textureSize: sel('exTex', 'textureSize', [['0', 'exTexOrig'], ['1024', '1024 px'], ['512', '512 px']]),
     };
+    const fpsRef = labelRefs.find(r => r.keyI18n === 'exFps');
+    const syncExportUI = () => {
+      const hideFps = ui.animations.value === 'none';
+      if (fpsRef) { fpsRef.l.hidden = hideFps; fpsRef.s.hidden = hideFps; }
+    };
+    ui.animations.onchange = syncExportUI;
+    syncExportUI();
     const checks = {};
+    const checkRefs = [];
+    const advDetails = Object.assign(document.createElement('details'), { className: 'ex-advanced', open: false });
+    const advSummary = Object.assign(document.createElement('summary'), { textContent: t('exAdvanced') });
+    advDetails.append(advSummary);
     for (const [k, key, def] of [['clothing', 'exClothing', true], ['hair', 'exHair', true], ['eyes', 'exEyes', true], ['teeth', 'exTeeth', true],
       ['tongue', 'exTongue', true], ['brows', 'exBrows', true], ['lashes', 'exLashes', true], ['removeHiddenSkin', 'exRemoveHidden', true], ['merge', 'exMerge', false]]) {
       const l = Object.assign(document.createElement('label'), { className: 'check' });
       const c = Object.assign(document.createElement('input'), { type: 'checkbox', checked: def });
       c.dataset.export = k;
-      l.append(c, document.createTextNode(` ${t(key)}`));
+      const txt = document.createTextNode(` ${t(key)}`);
+      l.append(c, txt);
       checks[k] = c;
-      d.append(l);
+      checkRefs.push({ txt, key });
+      advDetails.append(l);
     }
+    d.append(advDetails);
     const btn = Object.assign(document.createElement('button'), { type: 'button', textContent: t('exButton') });
     btn.dataset.export = 'run';
     const prog = Object.assign(document.createElement('progress'), { max: 1, value: 0, hidden: true });
-    prog.style.cssText = 'width:100%;margin-top:6px';
     const msg = Object.assign(document.createElement('div'), { role: 'status' });
-    msg.style.cssText = 'margin-top:4px;opacity:.85;font-size:12px;overflow-wrap:anywhere';
     const note = Object.assign(document.createElement('div'), { textContent: t('exNote') });
-    note.style.cssText = 'margin-top:8px;opacity:.6;font-size:11px';
+    note.style.cssText = 'margin-top:8px;opacity:.6;font-size:11px;line-height:1.4';
     const opts = () => ({ shape: ui.shape.value, pose: ui.pose.value, animations: ui.animations.value, fps: +ui.fps.value, textureSize: +ui.textureSize.value,
       ...Object.fromEntries(Object.entries(checks).map(([k, c]) => [k, c.checked])) });
     btn.onclick = async () => {
@@ -603,7 +594,7 @@ export function createExporter(deps) {
       } finally { btn.disabled = false; prog.hidden = true; }
     };
     const save = Object.assign(document.createElement('button'), { type: 'button', textContent: t('exSaveJson') });
-    save.onclick = () => download(JSON.stringify(settings(), null, 1), `character_${settings().sex}.json`, 'application/json');
+    save.onclick = () => download(JSON.stringify(settings(), null, 1), `raga_${settings().sex}.json`, 'application/json');
     const file = Object.assign(document.createElement('input'), { type: 'file', accept: '.json,application/json,.glb,model/gltf-binary', hidden: true });
     const load = Object.assign(document.createElement('button'), { type: 'button', textContent: t('exLoadJson') });
     load.onclick = () => file.click();
@@ -624,18 +615,37 @@ export function createExporter(deps) {
     const share = Object.assign(document.createElement('button'), { type: 'button', textContent: t('exShare') });
     const linkOut = Object.assign(document.createElement('input'), { type: 'text', readOnly: true, hidden: true });
     linkOut.setAttribute('aria-label', t('exLink'));
-    linkOut.style.cssText = 'width:100%;box-sizing:border-box;margin-top:6px;background:#2b2f37;color:#ddd;border:1px solid #555;padding:4px';
     share.onclick = async () => {
       const link = shareLink();
       linkOut.value = link; linkOut.hidden = false; linkOut.select();
       try { await navigator.clipboard.writeText(link); msg.textContent = t('exCopied'); } catch { msg.textContent = t('exLink'); }
     };
+    refreshLabelsFn = () => {
+      summaryEl.textContent = t('secExport');
+      for (const ref of labelRefs) {
+        ref.l.textContent = t(ref.keyI18n);
+        ref.s.setAttribute('aria-label', t(ref.keyI18n));
+        for (let i = 0; i < ref.opts.length; i++) {
+          const optKey = ref.opts[i][1];
+          if (ref.s.options[i] && optKey.startsWith('ex')) ref.s.options[i].textContent = t(optKey);
+        }
+      }
+      for (const cr of checkRefs) cr.txt.nodeValue = ` ${t(cr.key)}`;
+      advSummary.textContent = t('exAdvanced');
+      btn.textContent = t('exButton');
+      note.textContent = t('exNote');
+      save.textContent = t('exSaveJson');
+      load.textContent = t('exLoadJson');
+      share.textContent = t('exShare');
+      linkOut.setAttribute('aria-label', t('exLink'));
+    };
     d.append(btn, prog, msg, note, save, load, file, share, linkOut);
     deps.ui.insertBefore(d, deps.before && deps.before.parentNode === deps.ui ? deps.before : null);
+    deps.onSectionCreated?.(d);
   }
   buildUI();
 
-  const api = { exportGlb: exportQueued, settings, applySettings, restoreFromUrl, shareLink, lastStats: () => lastStats };
+  const api = { exportGlb: exportQueued, settings, applySettings, restoreFromUrl, shareLink, lastStats: () => lastStats, refreshLabels: () => refreshLabelsFn() };
   // Test hooks: __export(options) -> Promise<ArrayBuffer> (GLB); __exportSettings() -> settings object;
   // __loadSettings(obj | GLB extras) -> Promise; __shareLink() -> URL string; __exportStats() -> last export stats.
   window.__export = (options = {}) => exportQueued(options);

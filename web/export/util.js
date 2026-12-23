@@ -136,9 +136,9 @@ export function normalizeExportOptions(o = {}) {
   return r;
 }
 
-/** Default download name: character_<sex>_<shape>[_anim].glb */
+/** Default download name: raga_<sex>_<shape>[_anim].glb */
 export function exportFileName(settings, opts) {
-  const parts = ['character', settings?.sex || 'x', opts.shape === 'morphs' ? 'morphs' : 'baked'];
+  const parts = ['raga', settings?.sex || 'x', opts.shape === 'morphs' ? 'morphs' : 'baked'];
   if (opts.animations !== 'none') parts.push('anim');
   return sanitizeName(parts.join('_')) + '.glb';
 }

@@ -87,8 +87,8 @@ test('export options: defaults, aliases, clamping, file name', () => {
   assert.equal(m.shape, 'morphs'); assert.equal(m.animations, 'all'); assert.equal(m.fps, 120);
   assert.equal(m.textureSize, 512); assert.equal(m.merge, true); assert.equal(m.pose, 'current'); assert.equal(m.quantize, true);
   assert.deepEqual(U.normalizeExportOptions({ animations: ['walk', 3] }).animations, ['walk', '3']);
-  assert.equal(U.exportFileName({ sex: 'male' }, m), 'character_male_morphs_anim.glb');
-  assert.equal(U.exportFileName(null, d), 'character_x_baked.glb');
+  assert.equal(U.exportFileName({ sex: 'male' }, m), 'raga_male_morphs_anim.glb');
+  assert.equal(U.exportFileName(null, d), 'raga_x_baked.glb');
 });
 
 // ---- names --------------------------------------------------------------------------------------------

@@ -1,0 +1,52 @@
+# Changelog - Nourivex Raga
+
+All modifications listed here were made by **Nourivex** on top of the original **`kblood/CharacterCreator`** repository created by **Kasper Olesen**. Original copyright notices, GPL-3.0-or-later licensing, and CC0-1.0 asset attribution are fully preserved.
+
+---
+
+## [Nourivex Raga] - 2026-12-23
+
+### Rebrand & Visual Identity
+- Renamed application to **Nourivex Raga** (short name: **Raga**, tagline: **"3D Character Studio"**).
+- Applied the **Obsidian & Teal** studio theme (`#0d1112` base, `#2dd4bf` single accent) while keeping the 3D viewport background neutral grey (`#22252c`).
+- Added geometric `R` brand badge to the HUD, updated `<title>` and panel header.
+- Updated default export filenames from `character_*` to `raga_*` (`raga_<sex>_<shape>[_anim].glb`, `raga_<sex>.json`).
+- Migrated browser persistence keys non-destructively from `cc_lang` / `cc_dock` to `raga_lang` / `raga_dock` (preserving legacy keys in `localStorage`).
+
+### Added
+- **Centralized Multi-Language System (`web/i18n.js`):**
+  - Default language changed to **English (`en`)** instead of Danish (`da`).
+  - Full UI translations added for **Bahasa Indonesia (`id`)** and **Simplified Chinese (`zh`)**, while keeping **Danish (`da`)** supported via `?lang=da`.
+  - Translated all 8 hair style labels, 6 clothing slot labels, and 14 clothing item labels without requiring a Blender rebuild.
+  - Added live language switching (`EN | ID | ZH`) with `localStorage` persistence (`cc_lang`).
+  - Added `window.__set('lang', code)` hook for scripted testing.
+- **Humanoit-Inspired Dark Studio UI (`web/ui.css`, `web/index.html`):**
+  - Vertical right-edge **Icon Rail** (`58px`) paired with a clean glassmorphism **Inspector Drawer** (`300px`).
+  - Six focused workspaces: `Body`, `Face`, `Style`, `Outfit`, `Pose`, `Export`.
+  - **Top-Left Studio HUD** with brand badge, quick **Underwear** toggle, and **Show floor grid** toggle.
+  - **Bottom Floating Toolbar** with expanded camera presets (`Front`, `3/4`, `Side`, `Back`, `Face`, `Torso`, `Legs`, `Reset`) and lighting mood presets (`Studio`, `Warm`, `Cool`).
+  - **Dockable Sidebar (`⇆`):** Switch the sidebar between **right** and **left** sides with automatic HUD/toolbar mirroring and `localStorage` persistence (`cc_dock`).
+  - Double-click reset on sliders and bipolar center markers (`0.00`) for `-1..+1` ranges.
+- **Pose & Rig Studio (`web/pose_studio.js`):**
+  - Added **Quick Poses** grid (`A-Pose`, `Relaxed`, `Contrapposto`, `Hero`, `Wave`, `Crouch`).
+  - Added **Rig Adjustments** panel with 15 direct bone sliders (head, spine, arms, elbows, hips, knees) applying character-frame quaternion deltas cleanly after `animator.update()`.
+  - Added **Reset pose** control.
+- **Separated Bald Blender Editing Workspaces:**
+  - Prepared clean, origin-centered (`0, 0, 0`), hair-free files in `build/blend/`:
+    - `male_ready.blend` (male base + `Cloth_briefs` + 53-bone rig + 92 shape keys)
+    - `female_ready.blend` (female base + `Cloth_panties` & `Cloth_bra` + 53-bone rig + 92 shape keys)
+  - Stripped glTF importer placeholder `Icosphere` bone display meshes.
+- **Professional Documentation:**
+  - Updated `README.md` with clear Nourivex attribution alongside Kasper Olesen's original authorship.
+  - Added `docs/USER_GUIDE.md`, `docs/BLENDER_EDITING_GUIDE.md`, and `docs/CHANGELOG_NOURIVEX.md`.
+
+### Changed
+- Updated `web/clothing.js` and `web/export/exporter.js` to consume centralized `web/i18n.js` and expose `refreshLabels()` for live language updates.
+- Moved **Reset all** button into a sticky panel footer.
+- Improved responsive layout for mobile viewports.
+
+### Verified
+- `node --check` passed on `web/i18n.js`, `web/pose_studio.js`, `web/main.js`, `web/clothing.js`, and `web/export/exporter.js`.
+- i18n key parity check: `0` missing keys across `id`, `zh`, and `da`.
+- `npm test`: `229 pass`, `0 fail`, `1 skipped`, `2 todo` (known upstream faults in `tests/visual_probes.test.mjs`).
+- `tests/clothing.test.mjs`: `14 pass`, `0 fail`.
